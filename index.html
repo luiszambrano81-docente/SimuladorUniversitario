@@ -1,0 +1,1750 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulador de Negocios</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+<style>
+  :root {
+    --ink: #0d1117;
+    --ink2: #1c2333;
+    --paper: #f7f6f2;
+    --rule: #e2ddd6;
+    --accent: #1a4fd6;
+    --accent2: #0e3199;
+    --gold: #c8960c;
+    --green: #0f7b45;
+    --red: #c0392b;
+    --muted: #6b7080;
+    --card: #ffffff;
+    --badge-1: #f0c040;
+    --badge-2: #b0b8c1;
+    --badge-3: #c97b3a;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Georgia', serif; background: var(--paper); color: var(--ink); min-height: 100vh; }
+
+  /* HEADER */
+  header {
+    background: var(--ink);
+    color: #fff;
+    padding: 0 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 64px;
+    border-bottom: 3px solid var(--accent);
+  }
+  header .brand { font-size: 1.1rem; font-weight: bold; letter-spacing: 0.05em; }
+  header .brand span { color: var(--gold); }
+  header .subtitle { font-size: 0.75rem; color: #aaa; font-family: 'Arial', sans-serif; letter-spacing: 0.1em; text-transform: uppercase; }
+  .admin-badge { background: var(--gold); color: var(--ink); font-size: 0.7rem; font-family: Arial, sans-serif; padding: 2px 8px; border-radius: 3px; font-weight: bold; letter-spacing: 0.05em; }
+
+  /* UNI BADGE */
+  .uni-badge { display: flex; align-items: center; gap: 8px; }
+  .uni-monogram {
+    width: 32px; height: 32px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--gold), #a87b0a);
+    color: var(--ink); font-family: Georgia, serif; font-weight: bold; font-size: 1rem;
+    display: flex; align-items: center; justify-content: center;
+    border: 2px solid rgba(255,255,255,0.25);
+  }
+  .uni-name { font-family: Arial, sans-serif; font-size: 0.85rem; font-weight: bold; letter-spacing: 0.12em; color: #fff; }
+
+  /* TABS */
+  .tab-bar { background: var(--ink2); display: flex; gap: 0; border-bottom: 2px solid var(--accent); }
+  .tab { padding: 12px 22px; color: #aaa; font-family: Arial, sans-serif; font-size: 0.82rem; cursor: pointer; letter-spacing: 0.05em; text-transform: uppercase; border-bottom: 3px solid transparent; transition: all 0.2s; }
+  .tab:hover { color: #fff; background: rgba(255,255,255,0.05); }
+  .tab.active { color: #fff; border-bottom-color: var(--gold); background: rgba(26,79,214,0.15); }
+  .tab.admin-only { color: #c8960c88; }
+  .tab.admin-only.active { color: var(--gold); border-bottom-color: var(--gold); }
+
+  /* MAIN */
+  .main { max-width: 1100px; margin: 0 auto; padding: 2rem 1.5rem; }
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* CARDS */
+  .card { background: var(--card); border: 1px solid var(--rule); border-radius: 6px; padding: 1.5rem; margin-bottom: 1.5rem; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
+  .card-title { font-size: 1rem; font-weight: bold; margin-bottom: 1rem; color: var(--ink); border-bottom: 1px solid var(--rule); padding-bottom: 0.5rem; letter-spacing: 0.02em; }
+
+  /* FORMS */
+  label { display: block; font-family: Arial, sans-serif; font-size: 0.8rem; color: var(--muted); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.06em; }
+  input, select { width: 100%; padding: 9px 12px; border: 1px solid var(--rule); border-radius: 4px; font-size: 0.95rem; font-family: Georgia, serif; background: #fafaf8; color: var(--ink); margin-bottom: 1rem; transition: border 0.2s; }
+  input:focus, select:focus { outline: none; border-color: var(--accent); background: #fff; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  .form-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1rem; }
+  .btn { display: inline-block; padding: 10px 24px; border: none; border-radius: 4px; font-family: Arial, sans-serif; font-size: 0.85rem; font-weight: bold; cursor: pointer; letter-spacing: 0.05em; text-transform: uppercase; transition: all 0.2s; }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: var(--accent2); }
+  .btn-gold { background: var(--gold); color: var(--ink); }
+  .btn-gold:hover { background: #a87b0a; }
+  .btn-danger { background: var(--red); color: #fff; font-size: 0.75rem; padding: 5px 12px; }
+  .btn-sm { padding: 5px 14px; font-size: 0.75rem; }
+
+  /* RANKING */
+  .ranking-table { width: 100%; border-collapse: collapse; font-family: Arial, sans-serif; font-size: 0.85rem; }
+  .ranking-table th { background: var(--ink); color: #fff; padding: 10px 12px; text-align: left; font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; }
+  .ranking-table td { padding: 10px 12px; border-bottom: 1px solid var(--rule); vertical-align: middle; }
+  .ranking-table tr:hover td { background: #f0ede8; }
+  .rank-num { font-weight: bold; font-size: 1.1rem; width: 36px; text-align: center; }
+  .rank-1 { color: var(--badge-1); }
+  .rank-2 { color: var(--badge-2); }
+  .rank-3 { color: var(--badge-3); }
+  .score-bar-wrap { background: var(--rule); border-radius: 10px; height: 8px; width: 100%; min-width: 80px; }
+  .score-bar { background: var(--accent); height: 8px; border-radius: 10px; transition: width 0.6s ease; }
+  .product-tag { display: inline-block; padding: 2px 8px; border-radius: 3px; font-size: 0.72rem; font-weight: bold; text-transform: uppercase; letter-spacing: 0.05em; }
+  .tag-lavadora { background: #dbeafe; color: #1e40af; }
+  .tag-cocina { background: #fef3c7; color: #92400e; }
+  .tag-nevera { background: #d1fae5; color: #065f46; }
+  .tag-secadora { background: #ede9fe; color: #5b21b6; }
+
+  /* ESTADO FINANCIERO */
+  .fin-table { width: 100%; border-collapse: collapse; font-family: Arial, sans-serif; font-size: 0.85rem; }
+  .fin-table td, .fin-table th { padding: 7px 12px; border-bottom: 1px solid var(--rule); }
+  .fin-table .total-row td { font-weight: bold; background: #f0ede8; border-top: 2px solid var(--rule); }
+  .fin-table .section-header td { background: var(--ink); color: #fff; font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; }
+  .positive { color: var(--green); font-weight: bold; }
+  .negative { color: var(--red); font-weight: bold; }
+
+  /* METRICS */
+  .metrics-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+  .metric-card { background: var(--card); border: 1px solid var(--rule); border-radius: 6px; padding: 1rem 1.2rem; border-left: 4px solid var(--accent); }
+  .metric-label { font-family: Arial, sans-serif; font-size: 0.72rem; text-transform: uppercase; color: var(--muted); letter-spacing: 0.08em; margin-bottom: 4px; }
+  .metric-value { font-size: 1.4rem; font-weight: bold; color: var(--ink); }
+  .metric-sub { font-size: 0.78rem; color: var(--muted); font-family: Arial, sans-serif; }
+
+  /* ALERTS */
+  .alert { padding: 12px 16px; border-radius: 4px; font-family: Arial, sans-serif; font-size: 0.85rem; margin-bottom: 1rem; }
+  .alert-success { background: #d1fae5; color: #065f46; border-left: 4px solid var(--green); }
+  .alert-warning { background: #fef3c7; color: #92400e; border-left: 4px solid var(--gold); }
+  .alert-error { background: #fee2e2; color: #991b1b; border-left: 4px solid var(--red); }
+
+  /* LIVE badge */
+  .live-dot { display: inline-block; width: 8px; height: 8px; background: #22c55e; border-radius: 50%; margin-right: 6px; animation: pulse 1.5s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:0.3;} }
+  .live-label { font-family: Arial, sans-serif; font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+
+  /* STUDENT VIEW */
+  .step-indicator { display: flex; gap: 0; margin-bottom: 2rem; }
+  .step { flex: 1; padding: 10px; text-align: center; font-family: Arial, sans-serif; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); border-bottom: 3px solid var(--rule); transition: all 0.2s; }
+  .step.active-step { color: var(--accent); border-bottom-color: var(--accent); font-weight: bold; }
+  .step.done-step { color: var(--green); border-bottom-color: var(--green); }
+
+  .info-box { background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 5px; padding: 1rem 1.2rem; font-family: Arial, sans-serif; font-size: 0.83rem; color: #1e40af; margin-bottom: 1rem; }
+  .info-box strong { display: block; margin-bottom: 4px; font-size: 0.85rem; }
+
+  /* PASSWORD */
+  .login-wrap { max-width: 400px; margin: 4rem auto; }
+  .login-title { font-size: 1.5rem; margin-bottom: 0.5rem; }
+  .login-sub { font-family: Arial, sans-serif; color: var(--muted); font-size: 0.85rem; margin-bottom: 1.5rem; }
+
+  /* ADMIN TABLE */
+  .admin-table { width: 100%; border-collapse: collapse; font-family: Arial, sans-serif; font-size: 0.82rem; }
+  .admin-table th { background: var(--ink2); color: #ccc; padding: 8px 10px; text-align: left; font-size: 0.72rem; letter-spacing: 0.07em; text-transform: uppercase; }
+  .admin-table td { padding: 8px 10px; border-bottom: 1px solid var(--rule); }
+  .admin-table tr:hover td { background: #f5f3ef; }
+  .edit-input { width: 80px; padding: 4px 6px; font-size: 0.82rem; border: 1px solid var(--accent); border-radius: 3px; }
+
+  .hidden { display: none; }
+
+  /* RESPONSIVE */
+  @media(max-width: 640px) {
+    .form-row, .form-row-3 { grid-template-columns: 1fr; }
+    .metrics-grid { grid-template-columns: 1fr 1fr; }
+    .tab { padding: 10px 12px; font-size: 0.72rem; }
+    header { flex-wrap: wrap; height: auto; padding: 12px 1rem; gap: 6px; }
+  }
+</style>
+<script src="https://www.gstatic.com/firebasejs/10.13.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.1/firebase-firestore-compat.js"></script>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="brand"><span>SIMULADOR</span> DE NEGOCIOS</div>
+    <div class="subtitle">Toma de Decisiones Empresariales · 2026</div>
+  </div>
+  <div id="headerRight" style="display:flex; align-items:center; gap:12px;">
+    <div class="uni-badge">
+      <div class="uni-monogram">U</div>
+      <span class="uni-name">UTEGSA</span>
+    </div>
+    <span id="adminBadge" class="admin-badge hidden">★ DOCENTE</span>
+  </div>
+</header>
+
+<div class="tab-bar" id="tabBar">
+  <div class="tab active" data-tab="ranking" onclick="switchTab('ranking')">🏆 Ranking</div>
+  <div class="tab" data-tab="student" onclick="switchTab('student')">📋 Mi Decisión</div>
+  <div class="tab admin-only hidden" data-tab="admin" onclick="switchTab('admin')">📊 Administración</div>
+  <div class="tab" data-tab="configuracion" onclick="switchTab('configuracion')">⚙️ Configuración</div>
+</div>
+
+<!-- =========== RANKING PAGE =========== -->
+<div id="page-ranking" class="page main active">
+  <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:1.5rem; flex-wrap:wrap; gap:1rem;">
+    <div>
+      <h1 style="font-size:1.6rem;">Ranking en Tiempo Real</h1>
+      <div class="live-label"><span class="live-dot"></span>Actualización automática cada 10s</div>
+    </div>
+    <div style="display:flex; gap:10px; flex-wrap:wrap;">
+      <select id="filterProduct" onchange="renderRanking()" style="width:auto; margin:0; font-size:0.85rem; padding:7px 10px;">
+        <option value="">Todos los productos</option>
+        <option value="Lavadora">Lavadora</option>
+        <option value="Cocina">Cocina</option>
+        <option value="Nevera">Nevera</option>
+        <option value="Secadora">Secadora</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="metrics-grid" id="metricsBar"></div>
+
+  <div class="card" style="padding:0; overflow:hidden;">
+    <table class="ranking-table" id="rankTable">
+      <thead>
+        <tr>
+          <th style="width:50px;">#</th>
+          <th>Estudiante</th>
+          <th>Producto</th>
+          <th>Producción/día</th>
+          <th>Utilidad Anual Est.</th>
+        </tr>
+      </thead>
+      <tbody id="rankBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- =========== STUDENT PAGE =========== -->
+<div id="page-student" class="page main">
+  <h1 style="font-size:1.5rem; margin-bottom:0.3rem;">Mi Toma de Decisiones</h1>
+  <p style="font-family:Arial,sans-serif; font-size:0.85rem; color:var(--muted); margin-bottom:1.5rem;">Completa cada sección. El sistema calculará tu puntaje automáticamente.</p>
+
+  <div id="studentAlert"></div>
+
+  <!-- STEP 1: ACCESO (candado cédula + clave) -->
+  <div class="card" id="step1Card">
+    <div class="card-title">① Acceso</div>
+    <div class="form-row">
+      <div>
+        <label>Cédula</label>
+        <input type="text" id="sCedula" placeholder="Ej. 0912345678" inputmode="numeric" maxlength="10" oninput="this.value=this.value.replace(/\D/g,'').slice(0,10)">
+      </div>
+      <div>
+        <label>Clave</label>
+        <input type="password" id="sClaveEstudiante" placeholder="Tu clave de acceso">
+      </div>
+    </div>
+    <button class="btn btn-primary" onclick="verificarAcceso()">Ingresar</button>
+    <div id="identStatus" style="margin-top:0.75rem;"></div>
+  </div>
+
+  <div id="decisionContent" class="hidden">
+  <input type="hidden" id="sNombreDisplay">
+
+  <!-- STEP 2: DECISIÓN PRINCIPAL -->
+  <!-- STEP 2: LOGÍSTICA -->
+  <div class="card" id="step2Card">
+    <div class="card-title">② Elección de Recursos</div>
+    <p style="font-family:Arial,sans-serif; font-size:0.85rem; color:var(--muted); margin-bottom:1rem;">Elige los recursos para tu operación. El resultado de tu decisión se reflejará en la pestaña Ranking una vez que la envíes.</p>
+    <div class="form-row">
+      <div>
+        <label>Ubicación de Bodega</label>
+        <select id="sBodega" onchange="calcScore()">
+          <option value="">— Selecciona —</option>
+          <option value="Guayaquil">Guayaquil (Malecón 2000, 600m²)</option>
+          <option value="Duran">Durán (Abel Gilbert, 500m²)</option>
+          <option value="Daule">Daule (Km 15, 600m²)</option>
+          <option value="Samborondon">Samborondón (Km 20, 800m²)</option>
+        </select>
+      </div>
+      <div>
+        <label>Flota Vehicular</label>
+        <select id="sFlota" onchange="calcScore()">
+          <option value="">— Selecciona —</option>
+          <option value="Flota 1">Flota 1 (2020 · 13 vehículos · $350,000)</option>
+          <option value="Flota 2">Flota 2 (2018 · 15 vehículos · $280,000)</option>
+          <option value="Flota 3">Flota 3 (2024 · 12 vehículos · $380,000)</option>
+          <option value="Flota 4">Flota 4 (2021 · 12 vehículos · $330,000)</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-row">
+      <div>
+        <label>Edificio Administrativo (FCA)</label>
+        <select id="sEdificio" onchange="calcScore()">
+          <option value="">— Selecciona —</option>
+          <option value="Guayaquil">FCA Guayaquil ($1,340,000)</option>
+          <option value="Duran">FCA Durán ($940,000)</option>
+          <option value="Daule">FCA Daule ($1,470,000)</option>
+          <option value="Samborondon">FCA Samborondón ($2,100,000)</option>
+        </select>
+      </div>
+      <div>
+        <label>Maquinaria y Equipos</label>
+        <select id="sMaquinaria" onchange="calcScore()">
+          <option value="">— Selecciona —</option>
+          <option value="Maquinaria 1">Maquinaria 1 (Guayaquil · 8 años · 1.25% mant.)</option>
+          <option value="Maquinaria 2">Maquinaria 2 (Durán · 5 años · 2.00% mant.)</option>
+          <option value="Maquinaria 3">Maquinaria 3 (Daule · 12 años · 1.50% mant.)</option>
+          <option value="Maquinaria 4">Maquinaria 4 (Samborondón · 3 años · 3.00% mant.)</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 3: PRODUCCIÓN -->
+  <div class="card" id="step3Card">
+    <div class="card-title">③ Decisión de Producción</div>
+
+    <div class="form-row">
+      <div>
+        <label>Producto a fabricar</label>
+        <select id="sProducto" onchange="updateProductInfo(); calcScore()">
+          <option value="">— Selecciona —</option>
+          <option value="Lavadora">Lavadora</option>
+          <option value="Cocina">Cocina</option>
+          <option value="Nevera">Nevera</option>
+          <option value="Secadora">Secadora</option>
+        </select>
+      </div>
+      <div>
+        <label>Cantidad a producir (diario)</label>
+        <input type="number" id="sCantidad" min="1" max="200" oninput="calcScore()">
+      </div>
+    </div>
+
+    <div id="productInfoBox" class="info-box hidden"></div>
+
+    <div class="form-row-3">
+      <div>
+        <label>N° de trabajadores</label>
+        <input type="number" id="sTrabajadores" min="0" max="100" oninput="calcScore()">
+      </div>
+      <div>
+        <label>Kits de materia prima (diario)</label>
+        <input type="number" id="sKits" min="1" max="500" oninput="calcScore()">
+      </div>
+      <div>
+        <label>Días laborables (al mes)</label>
+        <input type="number" id="sDias" min="15" max="30" value="20" oninput="calcScore()">
+      </div>
+    </div>
+    <div>
+      <label>Precio de Venta (calculado automáticamente)</label>
+      <input type="text" id="sPrecioVentaDisplay" readonly style="background:#eef0f3; color:var(--muted); font-weight:bold;">
+    </div>
+  </div>
+
+  <!-- STEP 4: MARKETING & I+D — activable/desactivable desde Configuración -->
+  <div class="card" id="step4Card">
+    <div class="card-title">④ Marketing & I+D</div>
+    <div class="info-box">
+      Tu <strong>Total de Activos</strong> se calcula automáticamente con los resultados de tus decisiones anteriores (producción, mano de obra y activos fijos).
+    </div>
+    <div>
+      <label>Total de Activos Registrados (calculado)</label>
+      <input type="text" id="sActivosDisplay" readonly style="background:#eef0f3; color:var(--muted); font-weight:bold;">
+    </div>
+    <div class="form-row-3" style="margin-top:1rem;">
+      <div>
+        <label>% a Financiar</label>
+        <select id="sPrestamo" onchange="calcScore()">
+          <option value="">—</option>
+          <option value="10">10%</option>
+          <option value="20">20%</option>
+          <option value="30">30%</option>
+        </select>
+      </div>
+      <div>
+        <label>Plazo del préstamo (meses)</label>
+        <select id="sPlazo" onchange="calcScore()">
+          <option value="">—</option>
+          <option value="60">60 meses</option>
+          <option value="80">80 meses</option>
+          <option value="120">120 meses</option>
+        </select>
+      </div>
+      <div>
+        <label>Monto del Préstamo (calculado)</label>
+        <input type="text" id="sMontoPrestamoDisplay" readonly style="background:#eef0f3; color:var(--muted); font-weight:bold;">
+      </div>
+    </div>
+    <div class="info-box">
+      <strong>Regla: Marketing% + I+D% deben sumar exactamente 100% del préstamo aprobado.</strong>
+    </div>
+    <div class="form-row">
+      <div>
+        <label>% Marketing (del préstamo)</label>
+        <input type="number" id="sMarketing" min="0" max="100" placeholder="ej. 50" oninput="calcScore(); updateMixBar()">
+      </div>
+      <div>
+        <label>% I+D (del préstamo)</label>
+        <input type="number" id="sID" min="0" max="100" placeholder="ej. 50" oninput="calcScore(); updateMixBar()">
+      </div>
+    </div>
+    <div id="mixBar" style="margin-bottom:1rem;"></div>
+  </div>
+
+  <!-- STEP 5: PROBLEMAS EN FÁBRICA (Resolución 003-2026) — oculto hasta activarse en Configuración -->
+  <div class="card hidden" id="step5Card">
+    <div class="card-title">⑤ Problemas en Fábrica — Resolución 003-2026</div>
+    <div class="info-box">
+      <strong>Crisis de Abastecimiento y Emergencia Energética:</strong> desde hoy, tu proveedor solo despachará el <strong>65%</strong> de los kits que proyectabas comprar, y habrá un apagón industrial diario de <strong>14:00 a 18:00</strong> (4 horas). Elige un plan de contingencia:
+    </div>
+    <div>
+      <label>Plan de Contingencia</label>
+      <select id="sEscenarioCrisis" onchange="updateRescateVisibility(); calcScore()">
+        <option value="">— Selecciona —</option>
+        <option value="A">Escenario A · Ajuste de Nómina (despedir 35% de la plantilla)</option>
+        <option value="B">Escenario B · Producción Nocturna (turno 22:00-06:00, evita el apagón)</option>
+        <option value="C">Escenario C · Generadores Diésel (mantiene turno diurno normal)</option>
+      </select>
+    </div>
+    <div id="crisisResumen" style="margin-top:1rem;"></div>
+  </div>
+
+  <!-- STEP 6: RESCATE FINANCIERO — oculto hasta activarse en Configuración y hasta elegir un Escenario de Crisis -->
+  <div class="card hidden" id="step6Card">
+    <div class="card-title">⑥ Rescate Financiero</div>
+    <div class="info-box">
+      Tu empresa quedó golpeada por la crisis. Puedes recuperar circulante eligiendo uno de estos 4 instrumentos. Cada uno tiene un costo distinto — indica cuánto quieres levantar y por qué.
+    </div>
+    <div class="form-row">
+      <div>
+        <label>Instrumento de Rescate</label>
+        <select id="sRescate" onchange="calcScore()">
+          <option value="">— Selecciona —</option>
+          <option value="Bonos">Bonos (15% interés anual, retorno a 15 años)</option>
+          <option value="Acciones">Acciones (cede participación: -20% del Flujo/Utilidad mensual)</option>
+          <option value="Inversion">Inversión (cede participación: -15% del Total de Activos)</option>
+          <option value="Prestamo">Préstamo de emergencia (tasa sube de 12% a 17%)</option>
+        </select>
+      </div>
+      <div>
+        <label>Monto a Rescatar (USD)</label>
+        <input type="number" id="sRescateMonto" min="1" placeholder="ej. 20000" oninput="calcScore()">
+        <div id="rescateMontoInfo" style="font-family:Arial,sans-serif; font-size:0.8rem; color:var(--muted); margin-top:-0.7rem; margin-bottom:1rem;"></div>
+      </div>
+    </div>
+    <div>
+      <label>Motivo de tu elección</label>
+      <textarea id="sRescateMotivo" rows="3" placeholder="Explica por qué elegiste este instrumento..." style="width:100%; padding:9px 12px; border-radius:4px; border:1px solid var(--rule); font-family:Georgia,serif; font-size:0.95rem; background:#fafaf8; color:var(--ink);"></textarea>
+    </div>
+  </div>
+
+  <!-- FINANCIAL STATEMENTS -->
+  <div class="card" id="finCard">
+    <div class="card-title">Resultado de la toma de decisiones</div>
+    <table class="fin-table" id="finTable"></table>
+  </div>
+
+  <div style="text-align:right; margin-top:1rem;">
+    <button class="btn btn-primary" onclick="submitDecision()">✓ Enviar mi Decisión</button>
+  </div>
+
+  </div><!-- /decisionContent -->
+</div>
+
+<!-- =========== ADMIN PAGE =========== -->
+<div id="page-admin" class="page main">
+  <h1 style="font-size:1.5rem; margin-bottom:0.3rem;">Panel del Docente</h1>
+  <p style="font-family:Arial,sans-serif; font-size:0.85rem; color:var(--muted); margin-bottom:1.5rem;">Solo tú puedes ver y editar los puntajes de todos los estudiantes.</p>
+
+  <div class="card" style="padding:0; overflow:hidden;">
+    <div style="padding:1rem 1.5rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+      <strong>Decisiones registradas: <span id="adminCount">0</span></strong>
+      <div style="display:flex; gap:8px;">
+        <button class="btn btn-sm btn-gold" onclick="exportCSV()">↓ Exportar CSV</button>
+        <button class="btn btn-sm btn-danger" onclick="clearAll()">🗑 Limpiar Todo</button>
+      </div>
+    </div>
+    <table class="admin-table" id="adminTable">
+      <thead>
+        <tr>
+          <th>Cédula</th>
+          <th>Estudiante</th>
+          <th>Producto</th>
+          <th>Producción/día</th>
+          <th>Trabajadores</th>
+          <th>Bodega</th>
+          <th>Escenario Crisis</th>
+          <th>Rescate</th>
+          <th>Marketing%</th>
+          <th>I+D%</th>
+          <th>Utilidad Anual</th>
+          <th>Puntaje</th>
+          <th>Ajuste Docente</th>
+          <th>Acción</th>
+        </tr>
+      </thead>
+      <tbody id="adminBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- =========== CONFIGURACIÓN PAGE =========== -->
+<div id="page-configuracion" class="page main">
+
+  <div id="configGate">
+    <div class="login-wrap">
+      <div class="card">
+        <div class="login-title">Acceso Docente</div>
+        <div class="login-sub">Ingresa la contraseña para acceder a la configuración del simulador.</div>
+        <label>Contraseña</label>
+        <input type="password" id="pwInput" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()">
+        <button class="btn btn-primary" style="width:100%;" onclick="doLogin()">Ingresar</button>
+        <div id="loginError" style="color:var(--red); font-family:Arial,sans-serif; font-size:0.82rem; margin-top:8px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="configContent" class="hidden">
+    <h1 style="font-size:1.5rem; margin-bottom:0.3rem;">Configuración</h1>
+    <p style="font-family:Arial,sans-serif; font-size:0.85rem; color:var(--muted); margin-bottom:1.5rem;">Administra el acceso docente y los módulos del simulador.</p>
+
+    <div class="card">
+      <div class="card-title">Cambiar Contraseña Docente</div>
+      <div class="form-row">
+        <div>
+          <label>Contraseña actual</label>
+          <input type="password" id="pwCurrent" placeholder="••••••••">
+        </div>
+        <div>
+          <label>Contraseña nueva</label>
+          <input type="password" id="pwNew" placeholder="••••••••">
+        </div>
+      </div>
+      <button class="btn btn-gold" onclick="changePassword()">Actualizar Contraseña</button>
+      <div id="pwChangeAlert" style="margin-top:0.75rem;"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Módulos Adicionales</div>
+      <p style="font-family:Arial,sans-serif; font-size:0.82rem; color:var(--muted); margin-bottom:1rem;">
+        Activa bloques nuevos del simulador cuando estén listos. Mientras estén apagados, los estudiantes no los ven.
+      </p>
+      <label style="display:flex; align-items:center; gap:10px; cursor:pointer; font-family:Arial,sans-serif; font-size:0.9rem; margin-bottom:0.75rem;">
+        <input type="checkbox" id="toggleFin" onchange="toggleFinanciamiento(this.checked)" style="width:18px; height:18px;">
+        ④ Marketing & I+D
+      </label>
+      <label style="display:flex; align-items:center; gap:10px; cursor:pointer; font-family:Arial,sans-serif; font-size:0.9rem; margin-bottom:0.75rem;">
+        <input type="checkbox" id="togglePF" onchange="toggleProblemasFabrica(this.checked)" style="width:18px; height:18px;">
+        ⑤ Problemas en Fábrica
+      </label>
+      <label style="display:flex; align-items:center; gap:10px; cursor:pointer; font-family:Arial,sans-serif; font-size:0.9rem;">
+        <input type="checkbox" id="toggleRF" onchange="toggleRescateFinanciero(this.checked)" style="width:18px; height:18px;">
+        ⑥ Rescate Financiero <span style="color:var(--muted); font-size:0.8rem;">(requiere ⑤ activo)</span>
+      </label>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Decisiones de Estudiantes</div>
+      <p style="font-family:Arial,sans-serif; font-size:0.82rem; color:var(--muted); margin-bottom:1rem;">Ver, ajustar puntajes o exportar el registro de decisiones.</p>
+      <button class="btn btn-primary" onclick="switchTab('admin')">Ir a Administración →</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================
+// DATA & STATE
+// ============================================
+
+let ADMIN_PASSWORD = "fca2025docente";
+
+// Product reference data from the Excel
+// C_opt = costo base óptimo (USD) · M_obj = meta de ganancia exigida (USD) — asumido igual (20) para los 4 productos, ajustable aquí.
+// Puntaje_Base y Mts2_Req = tabla del Módulo 2 (Logística)
+const PRODUCTS = {
+  "Lavadora": { minQty: 40, maxQty: 80, costoProd: { below: 89, atOrAbove: 90 }, threshold: 40, personal: 40, anual: 12000, puntoPrecio: 7, C_opt: 90, M_obj: 20, baseLogistica: 49, mts2Req: 600, costoKit: 54 },
+  "Cocina":   { minQty: 80, maxQty: 120, costoProd: { below: 44, atOrAbove: 45 }, threshold: 80, personal: 40, anual: 24000, puntoPrecio: 5, C_opt: 45, M_obj: 20, baseLogistica: 48, mts2Req: 600, costoKit: 27 },
+  "Nevera":   { minQty: 50, maxQty: 90, costoProd: { below: 74, atOrAbove: 75 }, threshold: 50, personal: 40, anual: 12740, puntoPrecio: 6, C_opt: 75, M_obj: 20, baseLogistica: 47, mts2Req: 800, costoKit: 45 },
+  "Secadora": { minQty: 40, maxQty: 80, costoProd: { below: 88, atOrAbove: 90 }, threshold: 40, personal: 40, anual: 12800, puntoPrecio: 8, C_opt: 90, M_obj: 20, baseLogistica: 50, mts2Req: 500, costoKit: 54 }
+};
+
+// ===== ELECCIÓN DE RECURSOS: sistema de puntos por combinación de ciudades =====
+// Prioridad de ubicación (usada para bodega-edificio y maquinaria): entre iguales, Durán > Guayaquil > Samborondón > Daule.
+// Si las ubicaciones NO coinciden, el puntaje baja (toma el menor de los dos puntajes de prioridad, a la mitad).
+const CIUDAD_PRIORIDAD = { "Duran": 10, "Guayaquil": 8, "Samborondon": 6, "Daule": 4 };
+function puntajeParCiudades(ciudadA, ciudadB) {
+  if (!ciudadA || !ciudadB) return 0;
+  if (ciudadA === ciudadB) return CIUDAD_PRIORIDAD[ciudadA] || 0;
+  const pa = CIUDAD_PRIORIDAD[ciudadA] || 0, pb = CIUDAD_PRIORIDAD[ciudadB] || 0;
+  return round2(Math.min(pa, pb) * 0.5); // ubicaciones distintas = menor puntaje
+}
+const CIUDAD_PRIORIDAD_MAX = 10; // techo de la tabla, usado para normalizar a 0-1
+
+// Bodega: 6 categorías de gasto mensual (USD) por ubicación — PLACEHOLDER proporcional al alquiler, confirmar con el docente
+const BODEGA_GASTOS = {
+  "Guayaquil":   { alquiler: 3500, serviciosBasicos: 420, seguro: 175, seguridad: 350, limpieza: 140, mantenimiento: 210 },
+  "Duran":       { alquiler: 3400, serviciosBasicos: 408, seguro: 170, seguridad: 340, limpieza: 136, mantenimiento: 204 },
+  "Daule":       { alquiler: 3400, serviciosBasicos: 408, seguro: 170, seguridad: 340, limpieza: 136, mantenimiento: 204 },
+  "Samborondon": { alquiler: 3600, serviciosBasicos: 432, seguro: 180, seguridad: 360, limpieza: 144, mantenimiento: 216 }
+};
+function totalGastoBodega(ciudad) {
+  const g = BODEGA_GASTOS[ciudad];
+  if (!g) return 0;
+  return g.alquiler + g.serviciosBasicos + g.seguro + g.seguridad + g.limpieza + g.mantenimiento;
+}
+// Mts2_Bodega por ubicación — PLACEHOLDER, confirmar con el docente (afecta E_esp y Camiones_Requeridos)
+const BODEGA_MTS2 = { "Guayaquil": 500, "Duran": 600, "Daule": 800, "Samborondon": 1000 };
+
+// Flota: influye la cantidad de vehículos y el año (más joven = mejor, ordenado descendente)
+const FLOTA_COSTOS = { "Flota 1": 350000, "Flota 2": 280000, "Flota 3": 380000, "Flota 4": 330000 };
+const FLOTA_DATA = {
+  "Flota 1": { ciudad: "Guayaquil",   camiones: 13, anio: 2020 },
+  "Flota 2": { ciudad: "Duran",       camiones: 15, anio: 2018 },
+  "Flota 3": { ciudad: "Daule",       camiones: 12, anio: 2024 },
+  "Flota 4": { ciudad: "Samborondon", camiones: 12, anio: 2021 }
+};
+const FLOTA_MAX_CAMIONES = 15;
+const ANIO_ACTUAL_SIM = 2026;
+function puntajeFlota(flotaKey) {
+  const f = FLOTA_DATA[flotaKey];
+  if (!f) return 0;
+  const antiguedad = Math.max(0, ANIO_ACTUAL_SIM - f.anio);
+  const puntajeEdad = Math.max(0, 10 - antiguedad); // más joven = más puntos, techo 10
+  const bonoCantidad = (f.camiones / FLOTA_MAX_CAMIONES) * 1.5; // influencia secundaria, no invierte el orden por edad
+  return round2(puntajeEdad + bonoCantidad);
+}
+const FLOTA_PUNTAJE_MAX = 11.5; // 10 (edad máxima) + 1.5 (bono máximo de cantidad), usado para normalizar
+
+const EDIFICIO_COSTOS = { "Guayaquil": 1340000, "Duran": 940000, "Daule": 1470000, "Samborondon": 2100000 };
+// Mantenimiento anual del edificio — PLACEHOLDER: 1% del valor del edificio (ajustable). Edificio/Maquinaria/Flota son ACTIVOS,
+// no van como "Gasto" por su valor de compra; solo su mantenimiento anual sí es un gasto operativo real.
+const EDIFICIO_MANTENIMIENTO_PCT = 0.01;
+function mantenimientoEdificio(edificio) { return round2((EDIFICIO_COSTOS[edificio] || 0) * EDIFICIO_MANTENIMIENTO_PCT); }
+// Mantenimiento anual de flota — PLACEHOLDER: 2% base + 0.5% por cada año de antigüedad (más vieja = más mantenimiento)
+function mantenimientoFlota(flotaKey) {
+  const f = FLOTA_DATA[flotaKey];
+  if (!f) return 0;
+  const antiguedad = Math.max(0, ANIO_ACTUAL_SIM - f.anio);
+  const pct = 0.02 + antiguedad * 0.005;
+  return round2((FLOTA_COSTOS[flotaKey] || 0) * pct);
+}
+const ESTRATEGIA_SCORES = { "Economia": 3, "Diferenciacion": 3, "Segmentacion": 3, "EconomiaDif": 2, "EconomiasSeg": 2 };
+const MO_TOTAL = 33488; // Monthly labor cost from Excel (calibrado para W_opt=40 trabajadores)
+const SALARIO_ANUAL_TRABAJADOR = (MO_TOTAL * 12) / 40; // usado en Costo_Mano_Obra_Anual = W × Salario_base_anualizado
+
+// Costo unitario del kit de materia prima por producto — PLACEHOLDER (60% del C_opt), ajustable
+// Margen comercial estándar aplicado sobre el costo unitario base para fijar el Precio de Venta
+const MARGEN_COMERCIAL = 0.35; // 35%
+const TASA_INTERES_ANUAL_PRESTAMO = 0.12; // 12% anual — PLACEHOLDER, tasa comercial estándar, ajustable
+const DIAS_OPTIMOS_MES = 22; // referencia estándar de días laborables al mes, usada para el sobrecosto de mano de obra
+
+// ===== CONEXIÓN A GOOGLE FORMS (registro central para uso fuera de Claude, ej. Netlify) =====
+const GOOGLE_FORM_ACTION_URL = 'https://docs.google.com/forms/d/e/1FAIpQLScqTRKRNqFxaE9kqSYttCz4yZE__IgvMDRh40o6v9H4ShywQw/formResponse';
+const FORM_ENTRIES = {
+  cedula: 'entry.1921371018',
+  nombre: 'entry.235110295',
+  producto: 'entry.2116939183',
+  cantidad: 'entry.92667176',
+  trabajadores: 'entry.1542029995',
+  kits: 'entry.1837451896',
+  dias: 'entry.1735447836',
+  bodega: 'entry.1621398804',
+  flota: 'entry.858844102',
+  edificio: 'entry.2110741298',
+  maquinaria: 'entry.1663317268',
+  prestamo: 'entry.2026222714',
+  plazo: 'entry.22657199',
+  marketing: 'entry.95774850',
+  id: 'entry.2112732733',
+  escenarioCrisis: 'entry.1206627164',
+  rescate: 'entry.77375611',
+  rescateMonto: 'entry.430327458',
+  rescateMotivo: 'entry.1571046774',
+  timestamp: 'entry.2126989436'
+};
+
+async function submitToGoogleForm(d) {
+  const formData = new FormData();
+  Object.entries(FORM_ENTRIES).forEach(([key, entryId]) => {
+    formData.append(entryId, d[key] ?? '');
+  });
+  // 'no-cors' es obligatorio: Google Forms no permite leer la respuesta desde otro dominio,
+  // pero el envío sí se registra igual en la Hoja de Cálculo.
+  return fetch(GOOGLE_FORM_ACTION_URL, { method: 'POST', mode: 'no-cors', body: formData });
+}
+
+// Hoja de Cálculo publicada como CSV (registro central de lectura, funciona dentro y fuera de Claude)
+const GOOGLE_SHEET_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vTb2YNr4wsajz60hgflw4IW25W0ArUN9XJslhzWwGy89NmcGxWq-KhkCWgpQ4wWOsOmyzLqi5vdI1bd/pub?gid=695283659&single=true&output=csv';
+
+// Nombres de columna EXACTOS tal como se escribieron las preguntas del Google Form
+const SHEET_HEADER_MAP = {
+  cedula: 'Cedula', nombre: 'Nombre', producto: 'Producto', cantidad: 'Cantidad',
+  trabajadores: 'Trabajadores', kits: 'Kits', dias: 'Dias', bodega: 'Bodega',
+  flota: 'Flota', edificio: 'Edificio', maquinaria: 'Maquinaria', prestamo: 'Prestamo',
+  plazo: 'Plazo', marketing: 'Marketing', id: 'ID', escenarioCrisis: 'EscenarioCrisis',
+  rescate: 'InstrumentoRescate', rescateMonto: 'MontoRescate', rescateMotivo: 'MotivoRescate', timestamp: 'Timestamp'
+};
+
+async function loadDecisionsFromSheet() {
+  try {
+    const res = await fetch(GOOGLE_SHEET_CSV_URL + '&_cb=' + Date.now()); // cache-bust para ver siempre lo último
+    const text = await res.text();
+    const parsed = Papa.parse(text, { header: true, skipEmptyLines: true, transformHeader: h => h.trim() });
+    const todas = parsed.data.map(row => {
+      const d = {};
+      Object.entries(SHEET_HEADER_MAP).forEach(([key, header]) => { d[key] = (row[header] ?? '').toString().trim(); });
+      ['cantidad', 'trabajadores', 'kits', 'dias', 'rescateMonto'].forEach(k => d[k] = parseFloat(d[k]) || 0);
+      d.ajusteDocente = 0;
+      return d;
+    }).filter(d => d.cedula);
+
+    // Google Forms agrega cada envío al final: nos quedamos solo con el ÚLTIMO envío de cada cédula.
+    // El historial completo de envíos anteriores sigue en la Hoja de Cálculo, solo que ya no cuenta en el Ranking.
+    const porCedula = {};
+    todas.forEach(d => { porCedula[d.cedula] = d; });
+    const nuevas = Object.values(porCedula);
+
+    if (nuevas.length) decisions = nuevas;
+  } catch (e) {
+    console.error('No se pudo leer la Hoja de Cálculo publicada', e);
+  }
+}
+
+// ===== MÓDULO 4: PROBLEMAS EN FÁBRICA (Resolución 003-2026) — activable/desactivable desde Configuración =====
+// Choques universales del mes de crisis (afectan a los 3 escenarios por igual):
+const CRISIS_KITS_DISPONIBLES_PCT = 0.65; // el proveedor solo despacha 65% del volumen de kits proyectado
+const CRISIS_HORAS_APAGON_DIA = 4;         // horas de apagón diarias (14:00-18:00)
+const CRISIS_TURNO_HORAS = 8;              // jornada normal de referencia
+// Escenario A: Ajuste de Nómina
+const CRISIS_A_PCT_DESPEDIDOS = 0.35;      // 35% de la plantilla despedida
+const CRISIS_A_COSTO_LIQUIDACION = 1500;   // USD por obrero despedido (pago inmediato)
+const CRISIS_A_PCT_JUBILADOS = 0.50;       // de los despedidos, 50% califica a jubilación patronal
+const CRISIS_A_JUBILACION_PCT_SBU = 0.50;  // pago mensual de jubilación = 50% del salario base
+const CRISIS_A_MESES_CAPITALIZACION = 12;  // pago global de jubilación = equivalente a 12 meses (asunción, ajustable)
+// Escenario B: Producción Nocturna
+const CRISIS_B_RECARGO_NOCTURNO = 0.25;    // 25% adicional sobre la tarifa base por hora
+const CRISIS_B_EXTRA_LUNCH_TRANSPORTE = 50; // USD/trabajador/mes por lunch(2) + transporte doble — PLACEHOLDER
+// Escenario C: Generadores Diésel
+const CRISIS_C_ALQUILER_MENSUAL = 3500;    // USD/mes, cubre 1 de 2 maquinarias
+const CRISIS_C_COMBUSTIBLE_HORA = 25;      // USD por hora de apagón operado con generador
+const CRISIS_C_TRASLADO_DIA = 50;          // USD/día para trasladar combustible
+
+// ===== MÓDULO 6: RESCATE FINANCIERO (Bonos, Acciones, Inversión, Préstamo) — activable/desactivable, solo visible tras elegir un Escenario de Crisis =====
+// El estudiante escribe el MONTO que quiere levantar; cada instrumento tiene su propio costo fijo (tasa/recorte), tal como lo definió el docente.
+const RESCATE_BONOS_TASA_ANUAL = 0.15;      // 15% de interés fijo anual sobre el monto levantado
+const RESCATE_BONOS_PLAZO_ANIOS = 15;       // plazo promedio de retorno — solo informativo
+const RESCATE_ACCIONES_RECORTE_FLUJO = 0.20; // ceder participación: recorta el Flujo/Utilidad Neta mensual en 20%
+const RESCATE_INVERSION_RECORTE_ACTIVOS = 0.15; // ceder participación vía inversión: reduce el Total de Activos en 15%
+const RESCATE_PRESTAMO_TASA_ANUAL = 0.17;    // el préstamo de emergencia sube la tasa del 12% original a 17% (+5 puntos)
+const MONTO_RESCATE_MAX_PCT_ACTIVOS = 0.30;  // tope: el monto a rescatar no puede superar 30% del Total de Activos
+const PENALIZACION_MAX_MONTO_RESCATE = 20;   // hasta 20 puntos menos en el Puntaje M6 si usa el máximo permitido (30% de Activos) — PLACEHOLDER, escala proporcional
+const RESCATE_INSTRUMENTOS = {
+  Bonos:    { costoPct: RESCATE_BONOS_TASA_ANUAL,          etiqueta: 'Bonos (15% interés anual, retorno a 15 años)' },
+  Acciones: { costoPct: RESCATE_ACCIONES_RECORTE_FLUJO,    etiqueta: 'Acciones (cede participación: -20% del Flujo/Utilidad mensual)' },
+  Inversion:{ costoPct: RESCATE_INVERSION_RECORTE_ACTIVOS, etiqueta: 'Inversión (cede participación: -15% del Total de Activos)' },
+  Prestamo: { costoPct: RESCATE_PRESTAMO_TASA_ANUAL,       etiqueta: 'Préstamo de emergencia (tasa sube de 12% a 17%)' }
+};
+
+// Maquinaria: Ciudad, Antigüedad (años), Mantenimiento anual (%) — PLACEHOLDER, confirmar con el docente (Índice óptimo = 10, ej. 8 años × 1.25%)
+const MAQUINARIA_DATA = {
+  "Maquinaria 1": { ciudad: "Guayaquil",   antiguedad: 8,  mantenimiento: 1.25 },
+  "Maquinaria 2": { ciudad: "Duran",       antiguedad: 5,  mantenimiento: 2.00 },
+  "Maquinaria 3": { ciudad: "Daule",       antiguedad: 12, mantenimiento: 1.50 },
+  "Maquinaria 4": { ciudad: "Samborondon", antiguedad: 3,  mantenimiento: 3.00 }
+};
+// Costo de compra de cada maquinaria (USD) — PLACEHOLDER, no venía en el algoritmo pero es necesario para Total_Activos_Fijos
+const MAQUINARIA_COSTOS = { "Maquinaria 1": 500000, "Maquinaria 2": 650000, "Maquinaria 3": 400000, "Maquinaria 4": 800000 };
+// Mantenimiento anual de maquinaria: usa el % de mantenimiento ya definido por máquina en MAQUINARIA_DATA
+function mantenimientoMaquinaria(maquinariaKey) {
+  const m = MAQUINARIA_DATA[maquinariaKey];
+  if (!m) return 0;
+  return round2((MAQUINARIA_COSTOS[maquinariaKey] || 0) * ((m.mantenimiento || 0) / 100));
+}
+// Mts2 del edificio FCA — solo informativo, no interviene en las fórmulas del docente
+const EDIFICIO_MTS2 = { "Guayaquil": 1000, "Duran": 900, "Daule": 1100, "Samborondon": 1500 };
+
+let decisions = [];
+let adminMode = false;
+let CONFIG = { problemasFabricaActivo: false, financiamientoActivo: false, rescateFinancieroActivo: false }; // módulos adicionales activables desde Configuración
+
+// ===== FIREBASE (Firestore) — reemplaza a window.storage para que Configuración/Contraseña se guarden de verdad, compartido entre todos =====
+const firebaseConfig = {
+  apiKey: "AIzaSyD_xuswipDCAtdmTOZ3WeYgTEq3mMr7nxo",
+  authDomain: "simuladornegocioutegsa.firebaseapp.com",
+  projectId: "simuladornegocioutegsa",
+  storageBucket: "simuladornegocioutegsa.firebasestorage.app",
+  messagingSenderId: "189907472186",
+  appId: "1:189907472186:web:9b8edba9936102c455ca03"
+};
+let db = null;
+try {
+  firebase.initializeApp(firebaseConfig);
+  db = firebase.firestore();
+} catch (e) { console.error('Firebase no se pudo inicializar:', e); }
+
+// Escucha los cambios de Configuración EN VIVO: si el docente activa/desactiva un módulo desde otro dispositivo,
+// todos los que tengan el simulador abierto lo ven reflejado sin necesidad de recargar la página.
+function iniciarEscuchaConfig() {
+  if (!db) return;
+  db.collection('simulador').doc('config').onSnapshot(snap => {
+    if (snap.exists) {
+      CONFIG = { ...CONFIG, ...snap.data() };
+      applyConfigVisibility();
+      if (typeof calcScore === 'function') calcScore();
+    }
+  }, err => console.error('Error escuchando Configuración:', err));
+}
+
+// Load from storage
+async function loadData() {
+  await loadDecisionsFromSheet(); // registro central: funciona dentro y fuera de Claude
+  try {
+    if (db) {
+      const snap = await db.collection('simulador').doc('adminpw').get();
+      if (snap.exists && snap.data().value) ADMIN_PASSWORD = snap.data().value;
+    }
+  } catch(e) {}
+  try {
+    if (db) {
+      const snap = await db.collection('simulador').doc('config').get();
+      if (snap.exists) CONFIG = { ...CONFIG, ...snap.data() };
+    }
+  } catch(e) {}
+  iniciarEscuchaConfig();
+}
+
+async function saveData() {
+  try {
+    await window.storage.set('sim-decisions', JSON.stringify(decisions), true);
+  } catch(e) {}
+}
+
+async function saveConfig() {
+  try {
+    if (db) await db.collection('simulador').doc('config').set(CONFIG);
+  } catch(e) { console.error('No se pudo guardar la Configuración en Firebase:', e); alert('No se pudo guardar el cambio — revisa tu conexión a internet e intenta de nuevo.'); }
+}
+
+function applyConfigVisibility() {
+  const el = document.getElementById('step5Card');
+  if (el) el.classList.toggle('hidden', !CONFIG.problemasFabricaActivo);
+  const toggle = document.getElementById('togglePF');
+  if (toggle) toggle.checked = !!CONFIG.problemasFabricaActivo;
+
+  const elFin = document.getElementById('step4Card');
+  if (elFin) elFin.classList.toggle('hidden', !CONFIG.financiamientoActivo);
+  const toggleFin = document.getElementById('toggleFin');
+  if (toggleFin) toggleFin.checked = !!CONFIG.financiamientoActivo;
+
+  const toggleRF = document.getElementById('toggleRF');
+  if (toggleRF) toggleRF.checked = !!CONFIG.rescateFinancieroActivo;
+  updateRescateVisibility();
+}
+
+// El bloque de Rescate Financiero solo se ve si el módulo está activo Y el estudiante ya eligió un Escenario de Crisis
+function updateRescateVisibility() {
+  const el = document.getElementById('step6Card');
+  if (!el) return;
+  const escenarioEl = document.getElementById('sEscenarioCrisis');
+  const yaEligioCrisis = !!(escenarioEl && escenarioEl.value);
+  el.classList.toggle('hidden', !CONFIG.rescateFinancieroActivo || !CONFIG.problemasFabricaActivo || !yaEligioCrisis);
+}
+
+async function toggleProblemasFabrica(checked) {
+  CONFIG.problemasFabricaActivo = checked;
+  await saveConfig();
+  applyConfigVisibility();
+}
+
+async function toggleFinanciamiento(checked) {
+  CONFIG.financiamientoActivo = checked;
+  await saveConfig();
+  applyConfigVisibility();
+}
+
+async function toggleRescateFinanciero(checked) {
+  CONFIG.rescateFinancieroActivo = checked;
+  await saveConfig();
+  applyConfigVisibility();
+}
+
+function escapeHtml(str) {
+  return String(str ?? '').replace(/[&<>"']/g, c => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[c]));
+}
+
+// ============================================
+// SCORING ENGINE
+// ============================================
+
+function calcScoreFromData(d) {
+  const b = {}; // breakdown detallado para mostrar en ranking/admin
+  const prod = PRODUCTS[d.producto];
+  if (!prod) return { total: 0, breakdown: b, utilidadAnual: 0, totalActivos: 0, montoPrestamo: 0 };
+
+  const Qd = d.cantidad || 0;
+  const W = d.trabajadores || 0;
+  const K = d.kits || 0;
+  const D = d.dias || 0;          // días laborables AL MES (ingresado por el estudiante)
+  const diasAnuales = D * 12;      // conversión a días laborables al año, usada en las fórmulas anuales
+  const Qopt = prod.threshold, Wopt = 40;
+
+  // Sobrecosto de mano de obra: si el personal no alcanza para la cantidad diaria pedida (según la
+  // relación óptima Qopt/Wopt), o si se trabajan menos días que el estándar (DIAS_OPTIMOS_MES),
+  // se necesitan horas adicionales para cubrir — eso encarece el costo por trabajador.
+  // Trabajar MÁS días o tener MÁS personal también sube el costo (es simplemente más mano de obra pagada).
+  const Trabajadores_Necesarios = Qopt > 0 ? (Qd * Wopt / Qopt) : 0;
+  const RECARGO_HORA_EXTRA = 1.5; // recargo del 50% por hora suplementaria/extra, cuando falta personal o días
+  const Brecha_Personal = (W > 0 && Trabajadores_Necesarios > W) ? (Trabajadores_Necesarios - W) / W : 0;
+  const Factor_Sobrecarga_Personal = round2(1 + Brecha_Personal * RECARGO_HORA_EXTRA);
+  const Brecha_Dias = (D > 0 && DIAS_OPTIMOS_MES > D) ? (DIAS_OPTIMOS_MES - D) / D : 0;
+  const Factor_Sobrecarga_Dias = round2(1 + Brecha_Dias * RECARGO_HORA_EXTRA);
+  const salarioDiarioTrabajador = SALARIO_ANUAL_TRABAJADOR / 12 / DIAS_OPTIMOS_MES;
+
+  // Precio de Venta calculado: costeo (mano de obra + kits) del mes ÷ unidades planificadas del mes, + margen comercial
+  const UMBRAL_EXCEDENTE_KITS = 5; // primeras 5 unidades de exceso, sin penalización — PLACEHOLDER
+  const RECARGO_EXCEDENTE_BASE = 0.5; // 50% base, ascendente mientras más exceso — PLACEHOLDER
+  const Kits_Excedentes = Math.max(0, K - Qd);
+  const Excedente_Penalizable = Math.max(0, Kits_Excedentes - UMBRAL_EXCEDENTE_KITS);
+  // Ascendente: cada 5 unidades adicionales de exceso (por encima del umbral) suma otro 50% de recargo
+  const Recargo_Excedente_Pct = Excedente_Penalizable > 0 ? RECARGO_EXCEDENTE_BASE * (1 + Excedente_Penalizable / 5) : 0;
+
+  const costoMOMensualBase = W * salarioDiarioTrabajador * D * Factor_Sobrecarga_Personal * Factor_Sobrecarga_Dias;
+  // El exceso de kits también exige más mano de obra para recibir/almacenar/manejar ese sobrante (costo REAL pagado)
+  const costoMOMensual = costoMOMensualBase * (1 + Recargo_Excedente_Pct);
+  const Costo_Movilizacion_Excedente = round2(Kits_Excedentes * D * (prod.costoKit || 0) * Recargo_Excedente_Pct);
+  const costoKitsMensual = (K * D * (prod.costoKit || 0)) + Costo_Movilizacion_Excedente; // costo REAL pagado (incluye desperdicio)
+  const unidadesMes = Qd * D;
+  // El Precio de Venta se calcula SOLO con lo que realmente hace falta para fabricar (sin el desperdicio de kits de más):
+  // comprar de más no debe subir lo que cobras por venta — el cobro por venta depende únicamente de la fabricación real.
+  const costoKitsMensualNecesario = Math.min(K, Qd) * D * (prod.costoKit || 0);
+  const costoUnitarioBase = unidadesMes > 0 ? (costoMOMensualBase + costoKitsMensualNecesario) / unidadesMes : 0;
+  const Pv = round2(costoUnitarioBase * (1 + MARGEN_COMERCIAL));
+  b.costoMOMensual = round2(costoMOMensual);
+  b.costoKitsMensual = round2(costoKitsMensual);
+  b.Kits_Excedentes = Kits_Excedentes;
+  b.Recargo_Excedente_Pct = round2(Recargo_Excedente_Pct);
+  b.Costo_Movilizacion_Excedente = Costo_Movilizacion_Excedente;
+  b.costoUnitarioBase = round2(costoUnitarioBase);
+  b.Factor_Sobrecarga_Personal = round2(Factor_Sobrecarga_Personal);
+  b.Factor_Sobrecarga_Dias = round2(Factor_Sobrecarga_Dias);
+  b.Pv = Pv;
+
+  // ===================== MÓDULO 1: Producción y Rentabilidad =====================
+  const MERMA_KITS_PCT = 0.03; // 3% de merma natural en los kits (defectuosos/dañados en manejo) — PLACEHOLDER
+  const Kits_Utiles = K * (1 - MERMA_KITS_PCT);
+  const Q_real = W > 0 ? Math.min(Qd, Kits_Utiles) : 0; // sin trabajadores no hay producción posible (quiebre); los kits con merma limitan lo que realmente se puede fabricar
+
+  let Dev_Laboral = 0, Dev_Material = 0, Dev_Volumen = 0;
+  if (W > 0 && Q_real > 0) Dev_Laboral = Math.abs(1 - ((Q_real / W) / (Qopt / Wopt))) * 100;
+  if (Q_real > 0) Dev_Material = (Math.abs(K - Q_real) / Q_real) * 100;
+  if (prod.anual > 0) Dev_Volumen = Math.abs(1 - ((Q_real * diasAnuales) / prod.anual)) * 100;
+
+  const Ineficiencia_Total = round2(Dev_Laboral + Dev_Material + Dev_Volumen);
+  // El Costo Unitario Real debe reflejar TAMBIÉN el recargo por sobrecarga de personal/días (igual que el Precio de Venta) —
+  // si no, un desajuste extremo de días/personal infla el Precio de Venta pero no este costo, creando una "ganancia" falsa.
+  const Costo_Unitario_Real = round2(prod.C_opt * (1 + Ineficiencia_Total / 100) * Factor_Sobrecarga_Personal * Factor_Sobrecarga_Dias * (1 + Recargo_Excedente_Pct));
+  const Valor_Producto = round2(Pv - Costo_Unitario_Real);
+  const Dev_Financiera = prod.M_obj ? round2(Math.abs((prod.M_obj - Valor_Producto) / prod.M_obj) * 100) : 0;
+  const Puntaje_M1 = round2(100 - Ineficiencia_Total - Dev_Financiera);
+
+  Object.assign(b, { Q_real, Dev_Laboral: round2(Dev_Laboral), Dev_Material: round2(Dev_Material), Dev_Volumen: round2(Dev_Volumen), Ineficiencia_Total, Costo_Unitario_Real, Valor_Producto, Dev_Financiera, Puntaje_M1 });
+
+  // ===================== MÓDULO 2: Elección de Recursos (sistema de puntos) =====================
+  const Puntaje_Base = prod.baseLogistica;
+  const Mts2_Req = prod.mts2Req;
+  const Puntos_Logistica_Max = 100 - Puntaje_Base;
+
+  const maq = MAQUINARIA_DATA[d.maquinaria] || {};
+  const mts2Bodega = BODEGA_MTS2[d.bodega] || 0;
+
+  // Bodega ↔ Edificio: deben coincidir en ciudad para el máximo puntaje.
+  // Entre coincidencias, prioridad Durán > Guayaquil > Samborondón > Daule (CIUDAD_PRIORIDAD).
+  const Puntos_BodegaEdificio = puntajeParCiudades(d.bodega, d.edificio);
+  const E_bodegaEdificio = round2(Puntos_BodegaEdificio / CIUDAD_PRIORIDAD_MAX);
+
+  // El espacio que realmente necesita la bodega escala con CUÁNTO decidas producir (Qd), no es un valor fijo:
+  // si produces más que la cantidad óptima del producto, necesitas más m² de los que tu bodega ofrece.
+  const Mts2_Requeridos_Real = (Qopt > 0 && Math.max(Qd, K) > 0) ? round2(Mts2_Req * (Math.max(Qd, K) / Qopt)) : Mts2_Req;
+  const E_esp = Mts2_Requeridos_Real > 0 ? Math.min(1, mts2Bodega / Mts2_Requeridos_Real) : 0;
+  // Si la bodega no alcanza para lo que produces, el resto del gasto de bodega sube (espacio/almacenaje adicional necesario)
+  const Factor_Sobrecarga_Bodega = mts2Bodega > 0 ? Math.max(1, round2(Mts2_Requeridos_Real / mts2Bodega)) : 1;
+  const Gasto_Bodega_Mensual = round2(totalGastoBodega(d.bodega) * Factor_Sobrecarga_Bodega);
+
+  // Maquinaria: combina el desgaste (antigüedad × mantenimiento) CON la ubicación (frente a edificio y bodega)
+  const Indice_Estudiante = (maq.antiguedad || 0) * (maq.mantenimiento || 0);
+  const E_maq_desgaste = Math.max(0.5, 1 - Math.abs((Indice_Estudiante - 10) / 100));
+  const Puntos_MaquinariaEdificio = puntajeParCiudades(maq.ciudad, d.edificio);
+  const Puntos_MaquinariaBodega = puntajeParCiudades(maq.ciudad, d.bodega);
+  const E_maq_geo = round2(((Puntos_MaquinariaEdificio + Puntos_MaquinariaBodega) / 2) / CIUDAD_PRIORIDAD_MAX);
+  const E_maq = round2((E_maq_desgaste + E_maq_geo) / 2);
+
+  // Flota: más joven = más puntos (orden descendente), la cantidad de vehículos suma como influencia secundaria
+  const Puntos_Flota = puntajeFlota(d.flota);
+  const E_flota = round2(Puntos_Flota / FLOTA_PUNTAJE_MAX);
+
+  const Engranaje_Logistico = round2(E_bodegaEdificio * E_esp * E_maq * E_flota);
+  const Puntaje_Logistico_Obtenido = round2(Puntos_Logistica_Max * Engranaje_Logistico);
+  const Puntaje_M2 = round2(Puntaje_Base + Puntaje_Logistico_Obtenido);
+
+  Object.assign(b, {
+    Puntos_BodegaEdificio, E_bodegaEdificio, E_esp, Mts2_Requeridos_Real, Factor_Sobrecarga_Bodega, Gasto_Bodega_Mensual,
+    Puntos_MaquinariaEdificio, Puntos_MaquinariaBodega, E_maq_desgaste, E_maq_geo, E_maq,
+    Puntos_Flota, E_flota,
+    Engranaje_Logistico, Puntaje_M2
+  });
+
+  // ===================== MÓDULO 3: Financiamiento =====================
+  const unidadesAnuales_Base = Q_real * diasAnuales; // base sin efecto de marketing, usada para dimensionar el préstamo (evita circularidad)
+  const Valor_Produccion_Anual_Base = round2(unidadesAnuales_Base * Pv);
+  const Costo_Fabricacion_Anual_Base = round2(unidadesAnuales_Base * Costo_Unitario_Real);
+  const Costo_Mano_Obra_Anual = round2(costoMOMensual * 12);
+  const Gasto_Bodega_Anual = round2(Gasto_Bodega_Mensual * 12);
+  const Gasto_Mantenimiento_Edificio = mantenimientoEdificio(d.edificio);
+  const Gasto_Mantenimiento_Maquinaria = mantenimientoMaquinaria(d.maquinaria);
+  const Gasto_Mantenimiento_Flota = mantenimientoFlota(d.flota);
+  const Total_Activos_Fijos = round2((EDIFICIO_COSTOS[d.edificio] || 0) + (MAQUINARIA_COSTOS[d.maquinaria] || 0) + (FLOTA_COSTOS[d.flota] || 0) + Gasto_Bodega_Anual);
+  const Total_Activos = round2(Valor_Produccion_Anual_Base + Costo_Fabricacion_Anual_Base + Costo_Mano_Obra_Anual + Total_Activos_Fijos);
+
+  const pFinanciar = parseFloat(d.prestamo) || 0;
+  const plazoMeses = parseFloat(d.plazo) || 0;
+  // El monto a prestar varía también según el plazo: a mayor plazo, mayor capacidad de endeudamiento
+  // (referencia base 60 meses = factor 1.0) — PLACEHOLDER, ajustable
+  const Factor_Plazo_Prestamo = plazoMeses > 0 ? round2(plazoMeses / 60) : 1;
+  const Monto_Prestamo = round2(Total_Activos * (pFinanciar / 100) * Factor_Plazo_Prestamo);
+  const Interes_Mensual = round2(Monto_Prestamo * (TASA_INTERES_ANUAL_PRESTAMO / 12));
+  const Amortizacion_Mensual = plazoMeses > 0 ? round2(Monto_Prestamo / plazoMeses) : 0;
+  const Cuota_Mensual_Prestamo = round2(Interes_Mensual + Amortizacion_Mensual);
+
+  const mrkPct = parseFloat(d.marketing) || 0;
+  const idPct = parseFloat(d.id) || 0;
+  const Desvio = Math.abs(50 - mrkPct);
+  const Penalizacion = round2(Desvio * 0.05);
+  const Efectividad_M3 = round2(95.00 - Penalizacion);
+
+  const mrkValor = round2(Monto_Prestamo * (mrkPct / 100));
+  const idValor = round2(Monto_Prestamo * (idPct / 100));
+
+  // Marketing + I+D generan demanda extra (más ventas), pero esa demanda extra solo se concreta si hay
+  // suficiente personal para fabricarla — si no alcanza el personal, se pierde parte de esa demanda extra.
+  const DEMANDA_EXTRA_MAX_PCT = 0.5; // techo del 50% de demanda extra — PLACEHOLDER
+  const esEquitativo50_50 = mrkPct === 50 && idPct === 50;
+  const Demanda_Extra_Pct = (CONFIG.financiamientoActivo && esEquitativo50_50 && Total_Activos > 0) ? Math.min(DEMANDA_EXTRA_MAX_PCT, (mrkValor + idValor) / Total_Activos) : 0;
+  const Capacidad_Trabajador_Diaria = Wopt > 0 ? Qopt / Wopt : 0; // unidades/día que un trabajador puede cubrir en condiciones óptimas
+  const Capacidad_Real_Trabajadores = W * Capacidad_Trabajador_Diaria; // techo de unidades/día que el personal ACTUAL puede cubrir
+  const Q_real_Final = Demanda_Extra_Pct > 0 ? Math.min(Q_real * (1 + Demanda_Extra_Pct), K, Capacidad_Real_Trabajadores || Q_real) : Q_real;
+  const Demanda_Extra_Perdida = round2(Math.max(0, (Q_real * (1 + Demanda_Extra_Pct)) - Q_real_Final)); // demanda que no se pudo cubrir por falta de personal
+
+  const unidadesAnuales = Q_real_Final * diasAnuales;
+  const unidadesMesFinal = Q_real_Final * D;
+  // Merma de venta: no todo lo producido se vende (mermas/devoluciones/inventario no vendido) — 10% menos de lo fabricado.
+  // Escala proporcionalmente: si produces menos, la venta neta baja en la misma proporción. El costo de fabricar
+  // el 100% de lo producido se sigue pagando igual (ya se fabricó), solo la venta se ve afectada.
+  const MERMA_VENTA_PCT = 0.10;
+  const unidadesVendidasAnuales = round2(unidadesAnuales * (1 - MERMA_VENTA_PCT));
+  const Valor_Produccion_Anual = round2(unidadesVendidasAnuales * Pv);
+  const Valor_Produccion_Mensual = round2(Valor_Produccion_Anual / 12);
+  const Costo_Fabricacion_Anual = round2(unidadesAnuales * Costo_Unitario_Real);
+  const Costo_Fabricacion_Mensual = round2(unidadesMesFinal * Costo_Unitario_Real);
+
+  Object.assign(b, { Valor_Produccion_Anual, Valor_Produccion_Mensual, Costo_Fabricacion_Anual, Costo_Fabricacion_Mensual, Costo_Mano_Obra_Anual, Gasto_Bodega_Anual, Gasto_Mantenimiento_Edificio, Gasto_Mantenimiento_Maquinaria, Gasto_Mantenimiento_Flota, Total_Activos_Fijos, Total_Activos, Monto_Prestamo, Factor_Plazo_Prestamo, Interes_Mensual, Amortizacion_Mensual, Cuota_Mensual_Prestamo, Desvio, Penalizacion, Efectividad_M3, mrkValor, idValor, Demanda_Extra_Pct, Q_real_Final, Demanda_Extra_Perdida });
+
+  // ===================== MÓDULO 4: Problemas en Fábrica (solo si el estudiante eligió un escenario) =====================
+  const crisis = calcCrisisEscenarios(d, b);
+  const Gasto_Financiero_Anual = CONFIG.financiamientoActivo ? round2(Interes_Mensual * 12) : 0;
+  let utilidadAnual = round2((Valor_Producto * unidadesAnuales) - Gasto_Bodega_Anual - Gasto_Mantenimiento_Edificio - Gasto_Mantenimiento_Maquinaria - Gasto_Mantenimiento_Flota - Gasto_Financiero_Anual); // utilidad NETA "normal" sin crisis
+  const quiebre = W === 0;
+  if (quiebre) utilidadAnual = round2(-Total_Activos); // sin personal la empresa quiebra: se pierde la inversión completa
+  b.quiebre = quiebre;
+  if (crisis && crisis.elegido) {
+    // GARANTÍA: cualquier escenario de crisis elegido debe bajar la utilidad frente a la normal — nunca puede salir mejor.
+    // Penalización mínima garantizada: 15% de la utilidad normal (o $1,000, lo que sea mayor).
+    const utilidadNormalMensual = round2(utilidadAnual / 12);
+    const PENALIZACION_MINIMA_CRISIS = Math.max(1000, Math.abs(utilidadNormalMensual) * 0.15);
+    const techoUtilidadCrisis = round2(utilidadNormalMensual - PENALIZACION_MINIMA_CRISIS);
+    if (crisis.elegido.utilidadMensual >= techoUtilidadCrisis) {
+      crisis.elegido.utilidadMensual = techoUtilidadCrisis;
+    }
+    b.crisis = crisis;
+    // La utilidad anual reportada refleja el mes de crisis con el escenario elegido (12 meses de ese impacto)
+    utilidadAnual = round2(crisis.elegido.utilidadMensual * 12);
+  } else if (crisis) {
+    b.crisis = crisis;
+  }
+
+  // ===================== MÓDULO 6: Rescate Financiero (solo si eligió un Escenario de Crisis) =====================
+  let rescate = null;
+  if (CONFIG.rescateFinancieroActivo && crisis && crisis.elegido && d.rescate) {
+    rescate = calcRescateFinanciero(d, Total_Activos);
+    if (rescate) {
+      b.rescate = rescate;
+      const utilidadMensualPreRescate = round2(utilidadAnual / 12);
+      let utilidadMensualPostRescate = utilidadMensualPreRescate - rescate.Gasto_Financiero_Mensual;
+      if (rescate.Recorte_Flujo_Pct > 0) utilidadMensualPostRescate = round2(utilidadMensualPostRescate * (1 - rescate.Recorte_Flujo_Pct));
+      utilidadAnual = round2(utilidadMensualPostRescate * 12);
+    }
+  }
+
+  // ===================== CONSOLIDACIÓN =====================
+  // Nota: el algoritmo no especifica el peso entre los módulos — se pondera igual (promedio simple) entre los módulos activos.
+  const m1c = Math.max(0, Math.min(100, Puntaje_M1));
+  const m2c = Math.max(0, Math.min(100, Puntaje_M2));
+  const m3c = Math.max(0, Math.min(100, Efectividad_M3));
+  const componentes = [m1c, m2c];
+  if (CONFIG.financiamientoActivo) componentes.push(m3c);
+  if (crisis && crisis.Puntaje_M4 != null) componentes.push(Math.max(0, Math.min(100, crisis.Puntaje_M4)));
+  if (rescate && rescate.Puntaje_M6 != null) componentes.push(Math.max(0, Math.min(100, rescate.Puntaje_M6)));
+  let total = round2(componentes.reduce((a, v) => a + v, 0) / componentes.length);
+
+  const ajuste = d.ajusteDocente || 0;
+  b.ajuste = ajuste;
+  total = quiebre ? 0 : Math.max(0, Math.min(100, round2(total + ajuste)));
+
+  const utilidadMensual = round2(utilidadAnual / 12);
+  return { total, breakdown: b, utilidadAnual, utilidadMensual, totalActivos: Total_Activos, montoPrestamo: Monto_Prestamo };
+}
+
+function round2(n) { return Math.round((n + Number.EPSILON) * 100) / 100; }
+
+// Calcula el puntaje de TODAS las decisiones y ajusta silenciosamente cuando más de un
+// estudiante coincide exactamente en la cantidad de equilibrio de su producto (Qopt).
+// No se expone ni explica en ninguna parte de la interfaz.
+function calcularTodosConAjuste() {
+  const conteo = {};
+  decisions.forEach(d => {
+    const prod = PRODUCTS[d.producto];
+    if (prod && d.cantidad === prod.threshold) {
+      conteo[d.producto] = (conteo[d.producto] || 0) + 1;
+    }
+  });
+  const AJUSTE_COINCIDENCIA = 5;
+  return decisions.map(d => {
+    const r = calcScoreFromData(d);
+    const prod = PRODUCTS[d.producto];
+    if (prod && d.cantidad === prod.threshold && (conteo[d.producto] || 0) > 1) {
+      r.total = Math.max(0, round2(r.total - AJUSTE_COINCIDENCIA));
+    }
+    return { ...d, ...r };
+  });
+}
+
+// ===== MÓDULO 4: PROBLEMAS EN FÁBRICA (Resolución 003-2026) =====
+// Calcula el impacto de los 3 escenarios de contingencia sobre CUALQUIER producto,
+// usando las variables ya decididas por el estudiante (W, Qd, K, D, salario, costo de kit, Pv, Costo_Unitario_Real).
+function calcCrisisEscenarios(d, base) {
+  const prod = PRODUCTS[d.producto];
+  if (!prod) return null;
+
+  const W = d.trabajadores || 0;
+  const Qd = d.cantidad || 0;
+  const D = d.dias || 0; // días laborables al mes
+  const salarioMensual = SALARIO_ANUAL_TRABAJADOR / 12;
+  const costoKit = prod.costoKit || 0;
+  const Pv = base.Pv || 0;
+  const costoUnitarioNormal = base.Costo_Unitario_Real || 0;
+
+  // Choque universal: solo se puede comprar/usar 65% de los kits proyectados
+  const kitsDisponibles = (d.kits || 0) * CRISIS_KITS_DISPONIBLES_PCT;
+
+  function resultado(unidadesMes, costoMOMensual, costosAdicionalesMensuales, costosUnicos, nota) {
+    const costoKitsMensual = unidadesMes * costoKit;
+    const costoTotalMensual = costoMOMensual + costoKitsMensual + costosAdicionalesMensuales;
+    const costoUnitarioNuevo = unidadesMes > 0 ? round2(costoTotalMensual / unidadesMes) : 0;
+    const utilidadMensual = round2((Pv - costoUnitarioNuevo) * unidadesMes - costosUnicos);
+    const superoPuntoEquilibrio = costoUnitarioNuevo > costoUnitarioNormal;
+    return { unidadesMes: round2(unidadesMes), costoMOMensual: round2(costoMOMensual), costoKitsMensual: round2(costoKitsMensual), costosAdicionalesMensuales: round2(costosAdicionalesMensuales), costosUnicos: round2(costosUnicos), costoUnitarioNuevo, utilidadMensual, superoPuntoEquilibrio, nota };
+  }
+
+  // --- Escenario A: Ajuste de Nómina ---
+  const despedidos = Math.round(W * CRISIS_A_PCT_DESPEDIDOS);
+  const trabajadoresA = W - despedidos;
+  const jubilados = Math.round(despedidos * CRISIS_A_PCT_JUBILADOS);
+  const costoLiquidacion = despedidos * CRISIS_A_COSTO_LIQUIDACION;
+  const costoJubilacionGlobal = jubilados * (CRISIS_A_JUBILACION_PCT_SBU * salarioMensual) * CRISIS_A_MESES_CAPITALIZACION;
+  // Solo puede producir durante las horas SIN apagón (mitad del turno) con la plantilla reducida
+  const horasDisponiblesA = CRISIS_TURNO_HORAS - CRISIS_HORAS_APAGON_DIA;
+  const capacidadDiariaA = Qd * (horasDisponiblesA / CRISIS_TURNO_HORAS) * (W > 0 ? trabajadoresA / W : 0);
+  const unidadesMesA = Math.min(capacidadDiariaA * D, kitsDisponibles * D);
+  const A = resultado(
+    unidadesMesA,
+    trabajadoresA * salarioMensual,
+    0,
+    costoLiquidacion + costoJubilacionGlobal,
+    `${despedidos} despedidos ($${costoLiquidacion} liquidación), ${jubilados} con jubilación patronal global de $${round2(costoJubilacionGlobal)}`
+  );
+
+  // --- Escenario B: Producción Nocturna ---
+  const costoMOB = W * salarioMensual * (1 + CRISIS_B_RECARGO_NOCTURNO) + (W * CRISIS_B_EXTRA_LUNCH_TRANSPORTE);
+  // Turno completo de 8h, sin apagón (evitado por el cambio de horario), toda la plantilla activa
+  const unidadesMesB = Math.min(Qd * D, kitsDisponibles * D);
+  const B = resultado(unidadesMesB, costoMOB, 0, 0, `Nómina con recargo nocturno 25% + $${CRISIS_B_EXTRA_LUNCH_TRANSPORTE}/trabajador (lunch+transporte)`);
+
+  // --- Escenario C: Generadores Diésel ---
+  const horasApagonMes = CRISIS_HORAS_APAGON_DIA * D;
+  const costoGeneradorMensual = CRISIS_C_ALQUILER_MENSUAL + (horasApagonMes * CRISIS_C_COMBUSTIBLE_HORA) + (D * CRISIS_C_TRASLADO_DIA);
+  const unidadesMesC = Math.min(Qd * D, kitsDisponibles * D);
+  const C = resultado(unidadesMesC, W * salarioMensual, costoGeneradorMensual, 0, `Generador: $${CRISIS_C_ALQUILER_MENSUAL} alquiler + $${round2(horasApagonMes * CRISIS_C_COMBUSTIBLE_HORA)} combustible + $${round2(D * CRISIS_C_TRASLADO_DIA)} traslado`);
+
+  const escenarios = { A, B, C };
+  const elegido = d.escenarioCrisis ? escenarios[d.escenarioCrisis] : null;
+
+  // Puntaje del módulo: qué tan bien controló el costo unitario nuevo frente al costo unitario normal (punto de equilibrio)
+  let Puntaje_M4 = null;
+  if (elegido) {
+    const desviacionPct = costoUnitarioNormal > 0 ? Math.abs(elegido.costoUnitarioNuevo - costoUnitarioNormal) / costoUnitarioNormal * 100 : 0;
+    Puntaje_M4 = Math.max(0, round2(100 - desviacionPct));
+  }
+
+  return { kitsDisponibles: round2(kitsDisponibles), escenarios, elegido, Puntaje_M4 };
+}
+
+// ===== MÓDULO 6: RESCATE FINANCIERO — solo aplica si el estudiante ya eligió un Escenario de Crisis =====
+// Recibe el monto que el estudiante decide levantar y aplica el costo fijo del instrumento elegido.
+function calcRescateFinanciero(d, Total_Activos) {
+  const instrumento = RESCATE_INSTRUMENTOS[d.rescate];
+  const monto = Math.max(0, parseFloat(d.rescateMonto) || 0);
+  if (!instrumento || monto <= 0) return null;
+
+  const montoMaximo = round2(Total_Activos * MONTO_RESCATE_MAX_PCT_ACTIVOS);
+  const excedeTope = monto > montoMaximo;
+
+  let Gasto_Financiero_Anual = 0;
+  let Recorte_Flujo_Pct = 0;
+  let Total_Activos_Post = Total_Activos;
+
+  if (d.rescate === 'Bonos') {
+    Gasto_Financiero_Anual = round2(monto * RESCATE_BONOS_TASA_ANUAL);
+  } else if (d.rescate === 'Acciones') {
+    Recorte_Flujo_Pct = RESCATE_ACCIONES_RECORTE_FLUJO;
+  } else if (d.rescate === 'Inversion') {
+    Total_Activos_Post = round2(Total_Activos * (1 - RESCATE_INVERSION_RECORTE_ACTIVOS));
+  } else if (d.rescate === 'Prestamo') {
+    Gasto_Financiero_Anual = round2(monto * RESCATE_PRESTAMO_TASA_ANUAL);
+  }
+
+  // Puntaje del módulo: el costo fijo del instrumento, MÁS una penalización que escala con cuánto se pidió
+  // respecto al tope permitido (30% de Activos) — entre más se presta, más baja el puntaje.
+  const Pct_Activos_Usado = Total_Activos > 0 ? (monto / Total_Activos) : 0;
+  const Penalizacion_Monto = round2(Math.min(1, Pct_Activos_Usado / MONTO_RESCATE_MAX_PCT_ACTIVOS) * PENALIZACION_MAX_MONTO_RESCATE);
+  const Puntaje_M6 = Math.max(0, round2(100 - (instrumento.costoPct * 100) - Penalizacion_Monto));
+
+  return {
+    instrumento: d.rescate, etiqueta: instrumento.etiqueta, monto: round2(monto), montoMaximo, excedeTope,
+    Gasto_Financiero_Anual, Gasto_Financiero_Mensual: round2(Gasto_Financiero_Anual / 12),
+    Recorte_Flujo_Pct, Total_Activos_Post, Penalizacion_Monto, Puntaje_M6
+  };
+}
+
+// ============================================
+// UI: RANKING
+// ============================================
+
+function renderRanking() {
+  const filter = document.getElementById('filterProduct')?.value || '';
+
+  // Calcula sobre TODAS las decisiones primero (el ajuste por coincidencia depende del conjunto completo)
+  let data = calcularTodosConAjuste().filter(d => !filter || d.producto === filter);
+  data.sort((a, b) => b.total - a.total);
+
+  // Metrics
+  const metricsBar = document.getElementById('metricsBar');
+  const counts = { Lavadora: 0, Cocina: 0, Nevera: 0, Secadora: 0 };
+  decisions.forEach(d => { if (counts[d.producto] !== undefined) counts[d.producto]++; });
+  metricsBar.innerHTML = `
+    <div class="metric-card">
+      <div class="metric-label">Total Participantes</div>
+      <div class="metric-value">${decisions.length}</div>
+    </div>
+    <div class="metric-card" style="border-left-color:#1e40af">
+      <div class="metric-label">Lavadoras</div>
+      <div class="metric-value">${counts.Lavadora}</div>
+    </div>
+    <div class="metric-card" style="border-left-color:#92400e">
+      <div class="metric-label">Cocinas</div>
+      <div class="metric-value">${counts.Cocina}</div>
+    </div>
+    <div class="metric-card" style="border-left-color:#065f46">
+      <div class="metric-label">Neveras</div>
+      <div class="metric-value">${counts.Nevera}</div>
+    </div>
+    <div class="metric-card" style="border-left-color:#5b21b6">
+      <div class="metric-label">Secadoras</div>
+      <div class="metric-value">${counts.Secadora}</div>
+    </div>
+  `;
+
+  const tbody = document.getElementById('rankBody');
+  if (!data.length) {
+    tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding:2rem; color:var(--muted); font-family:Arial,sans-serif;">Aún no hay decisiones registradas.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = data.map((d, i) => {
+    const rank = i + 1;
+    const rankClass = rank === 1 ? 'rank-1' : rank === 2 ? 'rank-2' : rank === 3 ? 'rank-3' : '';
+    const rankIcon = rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : rank;
+    const tagClass = `tag-${d.producto?.toLowerCase() || 'cocina'}`;
+    return `
+      <tr>
+        <td class="rank-num ${rankClass}">${rankIcon}</td>
+        <td><strong>${escapeHtml(d.nombre)}</strong></td>
+        <td><span class="product-tag ${tagClass}">${d.producto}</span></td>
+        <td>${d.cantidad || '—'}</td>
+        <td class="${(d.utilidadAnual||0) >= 0 ? 'positive' : 'negative'}">${fmt(d.utilidadAnual || 0)}</td>
+      </tr>`;
+  }).join('');
+}
+
+// ============================================
+// UI: STUDENT FORM
+// ============================================
+
+function updateProductInfo() {
+  // Ya no se muestra información de referencia del producto (revelaba los valores óptimos).
+  const box = document.getElementById('productInfoBox');
+  if (box) box.classList.add('hidden');
+}
+
+function updateMixBar() {
+  const mrk = parseFloat(document.getElementById('sMarketing').value) || 0;
+  const id = parseFloat(document.getElementById('sID').value) || 0;
+  const total = mrk + id;
+  const bar = document.getElementById('mixBar');
+  const color = total === 100 ? 'var(--green)' : total > 100 ? 'var(--red)' : 'var(--accent)';
+  bar.innerHTML = `
+    <div style="display:flex; align-items:center; gap:10px; font-family:Arial,sans-serif; font-size:0.82rem;">
+      <div style="flex:1; background:var(--rule); border-radius:6px; height:10px;">
+        <div style="width:${Math.min(total,100)}%; background:${color}; height:10px; border-radius:6px; transition:width 0.3s;"></div>
+      </div>
+      <span style="color:${color}; font-weight:bold;">${total}% / 100%</span>
+    </div>`;
+}
+
+function calcScore() {
+  const d = getFormData();
+  const { total, breakdown: b, utilidadAnual, utilidadMensual, totalActivos, montoPrestamo } = calcScoreFromData(d);
+
+  // Reflejar Total de Activos, Monto de Préstamo y Precio de Venta calculados en vivo
+  const activosEl = document.getElementById('sActivosDisplay');
+  const prestamoEl = document.getElementById('sMontoPrestamoDisplay');
+  const pvEl = document.getElementById('sPrecioVentaDisplay');
+  if (activosEl) activosEl.value = d.producto ? fmt(totalActivos) : '—';
+  if (prestamoEl) prestamoEl.value = d.producto && d.prestamo ? fmt(montoPrestamo) : '—';
+  if (pvEl) pvEl.value = d.producto ? `$${b.Pv ?? 0}` : '—';
+
+  const crisisEl = document.getElementById('crisisResumen');
+  if (crisisEl) {
+    if (!d.producto) {
+      crisisEl.innerHTML = '';
+    } else if (!d.escenarioCrisis) {
+      crisisEl.innerHTML = `<div class="alert alert-warning">Selecciona un plan para ver su impacto financiero.</div>`;
+    } else if (b.crisis && b.crisis.elegido) {
+      const e = b.crisis.elegido;
+      crisisEl.innerHTML = `
+        <div class="info-box">
+          <strong>${e.nota}</strong><br>
+          Kits disponibles tras el recorte (65%): ${b.crisis.kitsDisponibles} kits/día<br>
+          Unidades producibles al mes: ${e.unidadesMes}<br>
+          Nuevo costo unitario: <strong>$${e.costoUnitarioNuevo}</strong> (tu punto de equilibrio normal era $${b.Costo_Unitario_Real ?? 0} — Costo Unitario Real (APUS)) —
+          ${e.superoPuntoEquilibrio ? '<span style="color:var(--red)">⚠ superó el punto de equilibrio</span>' : '<span style="color:var(--green)">✓ se mantuvo dentro del punto de equilibrio</span>'}<br>
+          Utilidad estimada del mes de crisis: <strong class="${e.utilidadMensual >= 0 ? 'positive' : 'negative'}">${fmt(e.utilidadMensual)}</strong>
+        </div>`;
+    }
+  }
+
+  const rescateInfoEl = document.getElementById('rescateMontoInfo');
+  if (rescateInfoEl) {
+    if (d.producto) {
+      const topeRescate = round2(totalActivos * MONTO_RESCATE_MAX_PCT_ACTIVOS);
+      const montoIngresado = parseFloat(d.rescateMonto) || 0;
+      const excede = montoIngresado > topeRescate;
+      rescateInfoEl.innerHTML = `Máximo permitido: <strong>${fmt(topeRescate)}</strong> (30% de tus Activos: ${fmt(totalActivos)})` +
+        (excede ? `<br><span style="color:var(--red);">⚠ El monto ingresado supera el máximo permitido.</span>` : '');
+    } else {
+      rescateInfoEl.innerHTML = '';
+    }
+  }
+
+  // Estado financiero / resumen (ya no hay vista previa de puntaje: el resultado sale en el Ranking tras enviar)
+  const finTable = document.getElementById('finTable');
+  if (!d.producto) {
+    finTable.innerHTML = `<tr><td colspan="2" style="text-align:center; color:var(--muted); padding:1rem;">Selecciona un producto para ver el estado financiero estimado.</td></tr>`;
+    return;
+  }
+
+  const g = BODEGA_GASTOS[d.bodega] || {};
+  const fSob = b.Factor_Sobrecarga_Bodega || 1;
+  const gastoBodegaMensualMostrado = (g.alquiler||0)*fSob + (g.serviciosBasicos||0)*fSob + (g.seguro||0)*fSob + (g.seguridad||0)*fSob + (g.limpieza||0)*fSob + (g.mantenimiento||0)*fSob;
+  const mantEdificioMes = (b.Gasto_Mantenimiento_Edificio||0)/12;
+  const mantMaquinariaMes = (b.Gasto_Mantenimiento_Maquinaria||0)/12;
+  const mantFlotaMes = (b.Gasto_Mantenimiento_Flota||0)/12;
+  const gastosOperativosMes = round2(gastoBodegaMensualMostrado + mantEdificioMes + mantMaquinariaMes + mantFlotaMes);
+
+  const escenarioCrisisElegido = (CONFIG.problemasFabricaActivo && b.crisis && b.crisis.elegido) ? b.crisis.elegido : null;
+
+  const ventasNetas = escenarioCrisisElegido ? round2(escenarioCrisisElegido.unidadesMes * b.Pv) : (b.Valor_Produccion_Mensual || 0);
+  const costoVentas = escenarioCrisisElegido ? round2(escenarioCrisisElegido.unidadesMes * escenarioCrisisElegido.costoUnitarioNuevo) : (b.Costo_Fabricacion_Mensual || 0);
+  const gastosCrisisAdicionales = escenarioCrisisElegido ? round2((escenarioCrisisElegido.costosAdicionalesMensuales || 0) + (escenarioCrisisElegido.costosUnicos || 0)) : 0;
+  const gastosOperativosMesFinal = round2(gastosOperativosMes + gastosCrisisAdicionales);
+  const utilidadBruta = round2(ventasNetas - costoVentas);
+  const utilidadOperativa = round2(utilidadBruta - gastosOperativosMesFinal);
+  const gastoFinanciero = CONFIG.financiamientoActivo ? (b.Interes_Mensual || 0) : 0;
+  const rescate = b.rescate || null;
+  const gastoRescateMensual = rescate ? (rescate.Gasto_Financiero_Mensual || 0) : 0;
+  // La Utilidad Neta final SIEMPRE respeta el resultado ya calculado (incluye la garantía de que la crisis nunca sale mejor,
+  // y ya trae aplicado el costo/recorte del instrumento de Rescate Financiero si corresponde)
+  const utilidadNeta = utilidadAnual != null ? round2(utilidadAnual / 12) : round2(utilidadOperativa - gastoFinanciero);
+  // El Flujo de Caja SÍ mejora con el ingreso de efectivo del Rescate Financiero (recibes el dinero ese mes),
+  // aunque la Utilidad Neta NO mejora por eso — el ingreso es financiamiento, no ganancia.
+  const flujoNetoCajaMes = rescate ? round2(utilidadNeta + rescate.monto) : utilidadNeta;
+
+  finTable.innerHTML = `
+    <tr class="section-header"><td colspan="2">📑 ESTADO DE RESULTADOS (mensual)</td></tr>
+    <tr><td>Ventas Netas (${Math.round(escenarioCrisisElegido ? escenarioCrisisElegido.unidadesMes/(d.dias||1) : (b.Q_real_Final||b.Q_real||0))} u/día × días × Precio Venta)</td><td style="text-align:right;">${fmt(ventasNetas)}</td></tr>
+    ${CONFIG.financiamientoActivo && (b.Demanda_Extra_Perdida||0) > 0 ? `<tr><td style="color:var(--muted); font-size:0.85em;">(demanda adicional no cubierta por falta de personal: ${Math.round(b.Demanda_Extra_Perdida)} u/día)</td><td></td></tr>` : ''}
+    <tr><td>(−) Costo de Ventas (fabricación — Costo Unitario Real/APUS: $${b.Costo_Unitario_Real ?? 0})</td><td style="text-align:right;">${fmt(costoVentas)}</td></tr>
+    <tr class="total-row"><td>= UTILIDAD BRUTA</td><td style="text-align:right;" class="${utilidadBruta>=0?'positive':'negative'}">${fmt(utilidadBruta)}</td></tr>
+    <tr><td>(−) Gastos Operativos (bodega + mantenimiento edificio/maquinaria/flota${escenarioCrisisElegido ? ' + plan de contingencia' : ''})</td><td style="text-align:right;">${fmt(gastosOperativosMesFinal)}</td></tr>
+    <tr class="total-row"><td>= UTILIDAD OPERATIVA</td><td style="text-align:right;" class="${utilidadOperativa>=0?'positive':'negative'}">${fmt(utilidadOperativa)}</td></tr>
+    ${CONFIG.financiamientoActivo ? `<tr><td>(−) Gastos Financieros (interés del préstamo)</td><td style="text-align:right;">${fmt(gastoFinanciero)}</td></tr>` : ''}
+    ${rescate ? `<tr><td>${rescate.Recorte_Flujo_Pct > 0 ? `(−) Recorte por Rescate Financiero · ${rescate.etiqueta.split(' (')[0]} (-${Math.round(rescate.Recorte_Flujo_Pct*100)}% del resultado)` : `(−) Gastos Financieros · Rescate (${rescate.etiqueta.split(' (')[0]})`}</td><td style="text-align:right;">${rescate.Gasto_Financiero_Mensual > 0 ? fmt(rescate.Gasto_Financiero_Mensual) : '—'}</td></tr>` : ''}
+    <tr class="total-row"><td>= UTILIDAD NETA MENSUAL</td><td style="text-align:right;" class="${utilidadNeta>=0?'positive':'negative'}">${fmt(utilidadNeta)}</td></tr>
+
+    <tr class="section-header"><td colspan="2">💵 FLUJO DE CAJA (mensual)</td></tr>
+    <tr><td>(+) Cobros por Ventas</td><td style="text-align:right;">${fmt(ventasNetas)}</td></tr>
+    ${CONFIG.financiamientoActivo ? `<tr><td>(+) Desembolso del Préstamo (único, el mes aprobado)</td><td style="text-align:right;">${fmt(montoPrestamo)}</td></tr>` : ''}
+    ${rescate ? `<tr><td>(+) Ingreso por Rescate Financiero · ${rescate.etiqueta.split(' (')[0]} (único, el mes aprobado)</td><td style="text-align:right;">${fmt(rescate.monto)}</td></tr>` : ''}
+    <tr><td>(−) Pago Mano de Obra</td><td style="text-align:right;">${fmt(escenarioCrisisElegido ? escenarioCrisisElegido.costoMOMensual : (b.costoMOMensual||0))}</td></tr>
+    <tr><td>(−) Pago Kits de Materia Prima</td><td style="text-align:right;">${fmt(escenarioCrisisElegido ? escenarioCrisisElegido.costoKitsMensual : (b.costoKitsMensual||0))}</td></tr>
+    <tr><td>(−) Pago Gastos Operativos${escenarioCrisisElegido ? ' (incl. plan de contingencia)' : ''}</td><td style="text-align:right;">${fmt(gastosOperativosMesFinal)}</td></tr>
+    ${CONFIG.financiamientoActivo ? `
+    <tr><td>(−) Cuota del Préstamo (capital + interés)</td><td style="text-align:right;">${fmt(b.Cuota_Mensual_Prestamo||0)}</td></tr>
+    <tr><td>(−) Inversión en Marketing + I+D (única, el mes aprobado)</td><td style="text-align:right;">${fmt((b.mrkValor||0)+(b.idValor||0))}</td></tr>` : ''}
+    ${gastoRescateMensual > 0 ? `<tr><td>(−) Costo Financiero del Rescate (mensual)</td><td style="text-align:right;">${fmt(gastoRescateMensual)}</td></tr>` : ''}
+    <tr class="total-row"><td>= FLUJO NETO DE CAJA DEL MES</td><td style="text-align:right;" class="${flujoNetoCajaMes >= 0 ? 'positive':'negative'}">${fmt(flujoNetoCajaMes)}</td></tr>
+  `;
+}
+
+function fmt(n) {
+  if (!n) return '$0';
+  return '$' + Math.round(n).toLocaleString('es-EC');
+}
+
+function getFormData() {
+  return {
+    cedula: document.getElementById('sCedula').value.trim(),
+    nombre: document.getElementById('sNombreDisplay').value.trim(),
+    producto: document.getElementById('sProducto').value,
+    cantidad: parseFloat(document.getElementById('sCantidad').value) || 0,
+    trabajadores: parseFloat(document.getElementById('sTrabajadores').value) || 0,
+    kits: parseFloat(document.getElementById('sKits').value) || 0,
+    dias: parseFloat(document.getElementById('sDias').value) || 20,
+    bodega: document.getElementById('sBodega').value,
+    flota: document.getElementById('sFlota').value,
+    edificio: document.getElementById('sEdificio').value,
+    maquinaria: document.getElementById('sMaquinaria').value,
+    marketing: document.getElementById('sMarketing').value,
+    id: document.getElementById('sID').value,
+    prestamo: document.getElementById('sPrestamo').value,
+    plazo: document.getElementById('sPlazo').value,
+    escenarioCrisis: document.getElementById('sEscenarioCrisis') ? document.getElementById('sEscenarioCrisis').value : '',
+    rescate: document.getElementById('sRescate') ? document.getElementById('sRescate').value : '',
+    rescateMonto: document.getElementById('sRescateMonto') ? (parseFloat(document.getElementById('sRescateMonto').value) || 0) : 0,
+    rescateMotivo: document.getElementById('sRescateMotivo') ? document.getElementById('sRescateMotivo').value.trim() : '',
+    ajusteDocente: 0,
+    timestamp: new Date().toISOString()
+  };
+}
+
+let estudianteAutenticado = null; // { cedula, nombre } una vez validado
+
+async function verificarAcceso() {
+  const cedula = document.getElementById('sCedula').value.trim();
+  const clave = document.getElementById('sClaveEstudiante').value;
+  const statusEl = document.getElementById('identStatus');
+
+  if (!cedula || !clave) { statusEl.innerHTML = `<div class="alert alert-error">✗ Ingresa tu cédula y tu clave.</div>`; return; }
+
+  statusEl.innerHTML = `<div class="alert alert-warning">Verificando…</div>`;
+  const credenciales = await cargarCredenciales();
+
+  if (!credenciales.length) {
+    statusEl.innerHTML = `<div class="alert alert-error">✗ El docente aún no ha configurado el acceso. Consulta con tu docente.</div>`;
+    return;
+  }
+
+  const match = credenciales.find(c => c.cedula === cedula && c.clave === clave);
+  if (!match) {
+    statusEl.innerHTML = `<div class="alert alert-error">✗ Cédula o clave incorrecta.</div>`;
+    return;
+  }
+
+  estudianteAutenticado = { cedula: match.cedula, nombre: match.nombre };
+  document.getElementById('sNombreDisplay').value = match.nombre;
+  document.getElementById('decisionContent').classList.remove('hidden');
+  statusEl.innerHTML = `<div class="alert alert-success" style="font-size:1.05rem;">👋 ¡Bienvenido/a, <strong>${escapeHtml(match.nombre)}</strong>!</div>`;
+
+  const exists = decisions.find(d => d.cedula === cedula);
+  if (exists) {
+    statusEl.innerHTML += `<div class="alert alert-warning" style="margin-top:0.5rem;">⚠️ Ya tienes un envío registrado. Si envías de nuevo, este reemplazará al anterior en el Ranking.</div>`;
+  }
+}
+
+// Hoja de Cálculo publicada (CSV) con las columnas: Cedula, Clave, Nombre — pendiente de configurar por el docente
+// Lista de credenciales de estudiantes — EMBEBIDA directo en el archivo (el docente la actualiza subiendo un Excel nuevo).
+// Formato: { cedula, clave, nombre }. Reemplaza este arreglo cada vez que cambien los estudiantes.
+const CREDENCIALES = [
+  { cedula: "1720602737", clave: "Simulador01", nombre: "Anangono Bolaños Alexandra Paulina" },
+  { cedula: "1250194501", clave: "Simulador02", nombre: "Benites Alcivar Melanie Alejandra" },
+  { cedula: "0705242576", clave: "Simulador03", nombre: "Blacio Aguilar Emily Nicole" },
+  { cedula: "0956094882", clave: "Simulador04", nombre: "Buenaño Peñafiel Maria De Los Angeles" },
+  { cedula: "0956930960", clave: "Simulador05", nombre: "Cantos Quinto Genesis Noemi" },
+  { cedula: "1729023562", clave: "Simulador06", nombre: "Carrion Zambrano Rosa Antonieta" },
+  { cedula: "0703968701", clave: "Simulador07", nombre: "Cedeño Mendoza Daniel Andres" },
+  { cedula: "0957662935", clave: "Simulador08", nombre: "Chavarria Ojeda Daniela Genoveva" },
+  { cedula: "0958444721", clave: "Simulador09", nombre: "Crespo Aguilar David Rafael" },
+  { cedula: "0954871869", clave: "Simulador10", nombre: "Diaz Rosado Jose Rafael" },
+  { cedula: "0956979942", clave: "Simulador11", nombre: "Falcones Perez Ericka Alejandra" },
+  { cedula: "0942978479", clave: "Simulador12", nombre: "García Cuero Alex Alfonso" },
+  { cedula: "1718433293", clave: "Simulador13", nombre: "Gari Montoya Mayadevi Omaida" },
+  { cedula: "0604207928", clave: "Simulador14", nombre: "Guamán Marcatoma María Dolores" },
+  { cedula: "0943150003", clave: "Simulador15", nombre: "Jácome Alajo Johan Xavier" },
+  { cedula: "1723046932", clave: "Simulador16", nombre: "Jimenez Jimenez Ana Maria" },
+  { cedula: "0956746549", clave: "Simulador17", nombre: "Lindao Galarza Sergio Josue" },
+  { cedula: "1804660627", clave: "Simulador18", nombre: "Moncayo Moya Christian Daniel" },
+  { cedula: "0706744950", clave: "Simulador19", nombre: "Morocho Sandoval Joel Steeven" },
+  { cedula: "1600492365", clave: "Simulador20", nombre: "Palacios Montúfar Carlos Bryan" },
+  { cedula: "0803735687", clave: "Simulador21", nombre: "Paredes Barros Eduardo Javier" },
+  { cedula: "0943427971", clave: "Simulador22", nombre: "Quezada Lamilla Ana Belen" },
+  { cedula: "1727279117", clave: "Simulador23", nombre: "Rivera Buenaño Giulia Valentina" },
+  { cedula: "0750537607", clave: "Simulador24", nombre: "Siguencia Perez Julissa Daniela" },
+  { cedula: "0919441956", clave: "Simulador25", nombre: "Suquilanda Junco María Belén" },
+  { cedula: "0926478108", clave: "Simulador26", nombre: "Vera Ortiz Pedro Luis" },
+  { cedula: "0929072064", clave: "Simulador27", nombre: "Vinueza Avila Evelyn Narcisa" },
+  { cedula: "0926825373", clave: "Simulador28", nombre: "Zalamea Wafro Kelly Johanna" },
+  { cedula: "0932094295", clave: "Simulador29", nombre: "Zambrano Diaz Ivan David" },
+  { cedula: "0909090909", clave: "Simulador30", nombre: "Competidor UNO" },
+  { cedula: "0987654321", clave: "Simulador31", nombre: "Competidor DOS" },
+];
+
+async function cargarCredenciales() {
+  return CREDENCIALES;
+}
+
+async function submitDecision() {
+  if (!estudianteAutenticado) { alert('Primero debes ingresar con tu cédula y clave.'); return; }
+  const d = getFormData();
+  if (!d.cedula) { alert('Ingresa tu cédula.'); return; }
+  if (!/^\d{1,10}$/.test(d.cedula)) { alert('La cédula debe ser solo números, máximo 10 dígitos.'); return; }
+  if (!d.nombre) { alert('Ingresa tu nombre y apellido.'); return; }
+
+  await loadDecisionsFromSheet(); // refresco para saber si ya existe un envío previo de esta cédula
+
+  const envioPrevio = decisions.find(x => x.cedula === d.cedula);
+  if (envioPrevio && !confirm(`Ya tienes una decisión registrada como "${envioPrevio.nombre}". Si continúas, este NUEVO envío reemplazará al anterior en el Ranking (tu envío anterior queda en el historial, pero ya no cuenta). ¿Deseas continuar?`)) {
+    return;
+  }
+
+  if (!d.producto) { alert('Selecciona un producto.'); return; }
+  if (!d.cantidad || d.cantidad < 1) { alert('Ingresa la cantidad a producir.'); return; }
+  if (d.trabajadores === '' || d.trabajadores === undefined || d.trabajadores < 0) { alert('Ingresa el número de trabajadores.'); return; }
+  if (d.trabajadores === 0 && !confirm('Sin trabajadores no hay producción posible — esto representa el QUIEBRE de la empresa. ¿Confirmas que quieres enviarlo así?')) { return; }
+  if (!d.kits || d.kits < 1) { alert('Ingresa los kits de materia prima.'); return; }
+  if (!d.dias || d.dias < 1) { alert('Ingresa los días laborables al mes.'); return; }
+  if (!d.bodega) { alert('Selecciona una bodega.'); return; }
+  if (!d.flota) { alert('Selecciona una flota vehicular.'); return; }
+  if (!d.edificio) { alert('Selecciona un edificio administrativo.'); return; }
+  if (!d.maquinaria) { alert('Selecciona una maquinaria.'); return; }
+  if (CONFIG.financiamientoActivo) {
+    if (!d.prestamo) { alert('Selecciona el % a financiar.'); return; }
+    if (!d.plazo) { alert('Selecciona el plazo del préstamo.'); return; }
+    if (d.marketing === '' || d.marketing === undefined) { alert('Ingresa el % de Marketing.'); return; }
+    if (d.id === '' || d.id === undefined) { alert('Ingresa el % de I+D.'); return; }
+  }
+  if (CONFIG.problemasFabricaActivo && !d.escenarioCrisis) { alert('Selecciona un plan de contingencia ante la crisis (Resolución 003-2026).'); return; }
+  if (CONFIG.rescateFinancieroActivo && CONFIG.problemasFabricaActivo && d.escenarioCrisis) {
+    if (!d.rescate) { alert('Selecciona un instrumento de Rescate Financiero.'); return; }
+    if (!d.rescateMonto || d.rescateMonto <= 0) { alert('Ingresa el monto que quieres rescatar.'); return; }
+    if (!d.rescateMotivo) { alert('Escribe el motivo de tu elección de Rescate Financiero.'); return; }
+    const { totalActivos: totalActivosCheck } = calcScoreFromData(d);
+    const topeRescateCheck = round2(totalActivosCheck * MONTO_RESCATE_MAX_PCT_ACTIVOS);
+    if (d.rescateMonto > topeRescateCheck) { alert(`El monto a rescatar no puede superar el 30% de tus Activos (${fmt(topeRescateCheck)}). Ajusta el monto e intenta de nuevo.`); return; }
+  }
+
+  const mrk = parseFloat(d.marketing) || 0;
+  const id_ = parseFloat(d.id) || 0;
+  if (CONFIG.financiamientoActivo && Math.round((mrk + id_) * 100) / 100 !== 100) { alert('La suma de Marketing% + I+D% debe ser exactamente 100% del préstamo.'); return; }
+
+  decisions.push(d);
+
+  document.getElementById('studentAlert').innerHTML = `<div class="alert alert-warning">Guardando…</div>`;
+  await saveData();          // guarda en la memoria de Claude (mientras se usa aquí en el chat)
+  await submitToGoogleForm(d); // envía al registro central (Google Form → Hoja de Cálculo), para uso fuera de Claude
+  renderRanking();
+  renderAdmin();
+
+  document.getElementById('studentAlert').innerHTML = `<div class="alert alert-success">✅ Decisión registrada exitosamente. Ya no podrás modificarla — consulta el ranking.</div>`;
+  setTimeout(() => switchTab('ranking'), 2000);
+}
+
+// ============================================
+// UI: ADMIN
+// ============================================
+
+function renderAdmin() {
+  const count = decisions.length;
+  document.getElementById('adminCount').textContent = count;
+
+  const tbody = document.getElementById('adminBody');
+  if (!count) {
+    tbody.innerHTML = `<tr><td colspan="14" style="text-align:center; padding:1.5rem; color:var(--muted);">Sin registros.</td></tr>`;
+    return;
+  }
+
+  const conAjuste = calcularTodosConAjuste();
+  tbody.innerHTML = conAjuste.map((d, i) => {
+    const { total, utilidadAnual } = d;
+    return `
+      <tr>
+        <td>${escapeHtml(d.cedula)}</td>
+        <td><strong>${escapeHtml(d.nombre)}</strong></td>
+        <td><span class="product-tag tag-${d.producto?.toLowerCase()}">${d.producto}</span></td>
+        <td>${d.cantidad}</td>
+        <td>${d.trabajadores}</td>
+        <td>${d.bodega}</td>
+        <td>${d.escenarioCrisis || '—'}</td>
+        <td>${d.rescate ? `${d.rescate} ($${Math.round(d.rescateMonto||0).toLocaleString('es-EC')})` : '—'}</td>
+        <td>${d.marketing}%</td>
+        <td>${d.id}%</td>
+        <td class="${(utilidadAnual||0) >= 0 ? 'positive' : 'negative'}">${fmt(utilidadAnual||0)}</td>
+        <td><strong>${total}%</strong></td>
+        <td><input class="edit-input" type="number" id="adj_${i}" value="${d.ajusteDocente || 0}" min="-20" max="20" placeholder="0"></td>
+        <td style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button class="btn btn-sm btn-gold" onclick="applyAdj(${i})">Aplicar</button>
+          <button class="btn btn-danger" onclick="deleteDecision(${i})">✕</button>
+        </td>
+      </tr>`;
+  }).join('');
+}
+
+async function applyAdj(i) {
+  const val = parseFloat(document.getElementById(`adj_${i}`).value) || 0;
+  decisions[i].ajusteDocente = val;
+  renderAdmin();
+  renderRanking();
+  // Nota: el registro central es la Hoja de Cálculo. Este ajuste se ve aquí y se incluye si exportas el CSV ahora,
+  // pero se pierde en el próximo refresco automático (10s) porque no hay forma de escribirlo de vuelta a la Hoja.
+}
+
+async function deleteDecision(i) {
+  const nombre = decisions[i].nombre;
+  if (!confirm(`¿Quitar el registro de "${nombre}" de esta vista?\n\nEsto solo lo oculta aquí temporalmente (vuelve en el próximo refresco, porque la fuente real es tu Hoja de Cálculo). Los estudiantes ya pueden reenviar su decisión libremente sin que tengas que borrar nada — cada nuevo envío reemplaza al anterior automáticamente.`)) return;
+  decisions.splice(i, 1);
+  renderAdmin();
+  renderRanking();
+}
+
+async function clearAll() {
+  alert('Este botón ya no borra el registro real: el simulador lee las decisiones directamente de tu Hoja de Cálculo de Google.\n\nPara vaciar los registros, hazlo ahí: selecciona las filas de datos (sin tocar los encabezados) y elimínalas desde la Hoja de Cálculo.');
+}
+
+function csvField(v) {
+  const s = String(v ?? '');
+  if (/[",\n]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
+  return s;
+}
+
+function exportCSV() {
+  const headers = ['Cédula','Nombre','Producto','Cantidad/día','Trabajadores','Kits','Días/mes','Precio Venta (calc.)','Bodega','Flota','Edificio','Maquinaria','% Financiar','Plazo(meses)','Escenario Crisis','Instrumento Rescate','Monto Rescate','Motivo Rescate','Marketing%','I+D%','Costo Unitario Real (APUS)','Valor por Producto','Utilidad Anual','Total Activos','Monto Préstamo','Puntaje M1','Puntaje M2','Efectividad M3','Puntaje M4 (Crisis)','Puntaje M6 (Rescate)','Ajuste Docente','Calificación Final %','Timestamp'];
+  const conAjuste = calcularTodosConAjuste();
+  const rows = conAjuste.map(d => {
+    const { total, breakdown: b, utilidadAnual, totalActivos, montoPrestamo } = d;
+    return [d.cedula, d.nombre, d.producto, d.cantidad, d.trabajadores, d.kits, d.dias, b.Pv, d.bodega, d.flota, d.edificio, d.maquinaria, d.prestamo, d.plazo, d.escenarioCrisis || '', d.rescate || '', d.rescateMonto || '', d.rescateMotivo || '', d.marketing, d.id, b.Costo_Unitario_Real, b.Valor_Producto, utilidadAnual, totalActivos, montoPrestamo, b.Puntaje_M1, b.Puntaje_M2, b.Efectividad_M3, (b.crisis && b.crisis.Puntaje_M4 != null) ? b.crisis.Puntaje_M4 : '', (b.rescate && b.rescate.Puntaje_M6 != null) ? b.rescate.Puntaje_M6 : '', d.ajusteDocente || 0, total, d.timestamp].map(csvField).join(',');
+  });
+  const csv = [headers.map(csvField).join(','), ...rows].join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = 'simulador_decisiones.csv'; a.click();
+}
+
+// ============================================
+// AUTH
+// ============================================
+
+function doLogin() {
+  const pw = document.getElementById('pwInput').value;
+  if (pw === ADMIN_PASSWORD) {
+    adminMode = true;
+    document.getElementById('adminBadge').classList.remove('hidden');
+    document.querySelectorAll('.admin-only').forEach(el => el.classList.remove('hidden'));
+    document.getElementById('loginError').textContent = '';
+    document.getElementById('configGate').classList.add('hidden');
+    document.getElementById('configContent').classList.remove('hidden');
+    renderAdmin();
+  } else {
+    document.getElementById('loginError').textContent = 'Contraseña incorrecta. Inténtalo de nuevo.';
+  }
+}
+
+async function changePassword() {
+  const current = document.getElementById('pwCurrent').value;
+  const nueva = document.getElementById('pwNew').value;
+  const alertEl = document.getElementById('pwChangeAlert');
+  if (current !== ADMIN_PASSWORD) {
+    alertEl.innerHTML = `<div class="alert alert-error">✗ La contraseña actual no coincide.</div>`;
+    return;
+  }
+  if (!nueva || nueva.length < 6) {
+    alertEl.innerHTML = `<div class="alert alert-error">✗ La nueva contraseña debe tener al menos 6 caracteres.</div>`;
+    return;
+  }
+  ADMIN_PASSWORD = nueva;
+  try {
+    if (db) await db.collection('simulador').doc('adminpw').set({ value: ADMIN_PASSWORD });
+    alertEl.innerHTML = `<div class="alert alert-success">✅ Contraseña actualizada correctamente.</div>`;
+    document.getElementById('pwCurrent').value = '';
+    document.getElementById('pwNew').value = '';
+  } catch (e) {
+    alertEl.innerHTML = `<div class="alert alert-error">✗ No se pudo guardar la nueva contraseña.</div>`;
+  }
+}
+
+// ============================================
+// TAB NAVIGATION
+// ============================================
+
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach(t => {
+    t.classList.toggle('active', t.dataset.tab === name);
+  });
+  document.querySelectorAll('.page').forEach(p => {
+    p.classList.toggle('active', p.id === `page-${name}`);
+  });
+  if (name === 'admin' && !adminMode) { switchTab('configuracion'); return; }
+  if (name === 'ranking') renderRanking();
+  if (name === 'admin') renderAdmin();
+  if (name === 'configuracion' && adminMode) {
+    document.getElementById('configGate').classList.add('hidden');
+    document.getElementById('configContent').classList.remove('hidden');
+  }
+}
+
+// ============================================
+// INIT
+// ============================================
+
+(async function init() {
+  await loadData();
+  renderRanking();
+  applyConfigVisibility();
+  // Auto-refresh ranking
+  setInterval(async () => {
+    await loadData();
+    renderRanking();
+    applyConfigVisibility();
+    if (adminMode) renderAdmin();
+  }, 10000);
+})();
+</script>
+</body>
+</html>
